@@ -1,5 +1,5 @@
 # iOS开发
-## swift
+[[swift]]
 ## cocos
 ## iOS8
 ## iOS7
