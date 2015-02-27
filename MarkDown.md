@@ -43,6 +43,7 @@ id sem consectetuer libero luctus adipiscing.
 ```
 这是一个 [连接显示文字](http://example.com/ "Title") 行内链接。
 [连接显示文字](http://example.net/) 没有title属性。
+<http://example.com/> 自动链接
 ```
 
 #强调
@@ -53,3 +54,20 @@ _single underscores_
 __double underscores__
 ```
 
+#图片
+##行内图片
+```
+![Alt text](/path/to/img.jpg)
+![Alt text](/path/to/img.jpg "Optional title")
+```
+##引用图片
+```
+![Alt text][id]
+```
+
+#参考资料
+* Markdown官网：<http://daringfireball.net/projects/markdown/>
+* 中文参考：<http://markdown.tw/>
+
+#在线编辑器
+* <http://marxi.co/>
