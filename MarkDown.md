@@ -65,9 +65,22 @@ __double underscores__
 ![Alt text][id]
 ```
 
+#表格
+```
+| Left-Aligned | Center Aligned | Right Aligned |
+| :------------ |:---------------:| -----:|
+| col 3 is | some wordy text | $1600 |
+| col 2 is | centered | $12 |
+| zebra stripes | are neat | $1 |
+```
+
 #参考资料
 * Markdown官网：<http://daringfireball.net/projects/markdown/>
 * 中文参考：<http://markdown.tw/>
 
 #在线编辑器
 * <http://marxi.co/>
+
+#支持Markdown的网站
+* 简书：<http://www.jianshu.com/>
+* Github：<https://github.com/>
