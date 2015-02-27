@@ -1,11 +1,9 @@
 #标题
-``
+```
 # This is an H1
-
 ## This is an H2
-
 ###### This is an H6
-``
+```
 
 #引用块
 ```
@@ -43,6 +41,15 @@ id sem consectetuer libero luctus adipiscing.
 
 #链接
 ```
-这是一个 [an example](http://example.com/ "Title") 行内链接。
-[这个链接](http://example.net/) 没有title属性。
+这是一个 [连接显示文字](http://example.com/ "Title") 行内链接。
+[连接显示文字](http://example.net/) 没有title属性。
 ```
+
+#强调
+```
+*single asterisks*
+_single underscores_
+**double asterisks**
+__double underscores__
+```
+
