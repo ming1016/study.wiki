@@ -1,11 +1,16 @@
 # iOS开发
-[[swift]]
+* [[swift]]
 ## cocos
 ## iOS8
 ## iOS7
 ## 第三方库
-[[Cocoapods]]
+* [[Cocoapods]]
+## 调试
+* [[iOS调试]]
 
 # Linux
 
 # Javascirpt
+
+# 常用工具
+* [[MarkDown]]
