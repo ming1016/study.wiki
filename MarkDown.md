@@ -62,7 +62,7 @@ __double underscores__
 ```
 ##引用图片
 ```
-![Alt text](http://img.objccn.io/issue-18/gameloop.png)
+![Alt text][id]
 ```
 
 #表格
