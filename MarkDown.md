@@ -62,7 +62,7 @@ __double underscores__
 ```
 ##引用图片
 ```
-![Alt text][id]
+![Alt text](http://img.objccn.io/issue-18/gameloop.png)
 ```
 
 #表格
@@ -84,3 +84,4 @@ __double underscores__
 #支持Markdown的网站
 * 简书：<http://www.jianshu.com/>
 * Github：<https://github.com/>
+
