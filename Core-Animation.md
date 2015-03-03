@@ -64,13 +64,13 @@ rectangle.layer.position = CGPointMake(150, 0);
 ```
 ##Core Animation附带了一些linear之外的内置easing函数
 * Ease in (kCAMediaTimingFunctionEaseIn):
-![](http://img.objccn.io/issue-12/rect-easein.gif)
+![](http://starming-staticpic.stor.sinaapp.com/pic/article/kCAMediaTimingFunctionEaseIn.gif)
 * Ease out (kCAMediaTimingFunctionEaseOut):
-![](http://img.objccn.io/issue-12/rect-easeout.gif)
+![](http://starming-staticpic.stor.sinaapp.com/pic/article/kCAMediaTimingFunctionEaseOut.gif)
 * Ease in ease out (kCAMediaTimingFunctionEaseInEaseOut):
-![](http://img.objccn.io/issue-12/rect-easeineaseout.gif)
+![](http://starming-staticpic.stor.sinaapp.com/pic/article/kCAMediaTimingFunctionEaseInEaseOut.gif)
 * 默认 (kCAMediaTimingFunctionDefault):
-![](http://img.objccn.io/issue-12/rect-default.gif)
+![](http://starming-staticpic.stor.sinaapp.com/pic/article/kCAMediaTimingFunctionDefault.gif)
 
 ##  +functionWithControlPoints:::: 创建自己的 easing 函数
 ```swift
