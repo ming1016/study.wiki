@@ -4,6 +4,8 @@
 ## cocos
 ### 动画
 * [[Core Animation]]
+* [[Layer动画]]
+* [[Collection View动画]]
 
 ## iOS8
 ## iOS7
