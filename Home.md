@@ -2,6 +2,8 @@
 * [[swift]]
 
 ## cocos
+### 动画
+* [[Core Animation]]
 ## iOS8
 ## iOS7
 
