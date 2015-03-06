@@ -121,8 +121,7 @@ range:NSMakeRange(0, string.length)];
 NSString *key = [string substringWithRange:[result rangeAtIndex:1]];
 NSString *value = [string substringWithRange:[result rangeAtIndex:2]];
 ```
-
-## 将字符串分解成数组，使用componentsSeparatedByString:这个方法，或者enumerateSubstringsInRange:options:usingBlock:。如果是按照行来进行分解可以使用option这个参数传NSStringEnumerationByLines
+将字符串分解成数组，使用componentsSeparatedByString:这个方法，或者enumerateSubstringsInRange:options:usingBlock:。如果是按照行来进行分解可以使用option这个参数传NSStringEnumerationByLines
 ```objective-c
 NSString *input = @“
 backgroundColor = #ff0000
@@ -278,7 +277,7 @@ NSArray *expected = @[@"myConstant", @"=", @100, @"myView", @".", @"left",
      @".", @"view", @".", @"centerX"];
 XCTAssertEqualObjects(result, expected);
 ```
-进行语法解析，需要语法分析库描述我们的语言。下面代码就是为那个布局约束语言写的解析语法，用的扩展的巴科斯范式[EBNF]http://en.wikipedia.org/wiki/Extended_Backus%E2%80%93Naur_Form)写法：
+进行语法解析，需要语法分析库描述我们的语言。下面代码就是为那个布局约束语言写的解析语法，用的扩展的巴科斯范式[EBNF](http://en.wikipedia.org/wiki/Extended_Backus%E2%80%93Naur_Form)写法：
 ```objective-c
 constraint = expression comparator expression
 comparator = "=" | ">=" | "<="
@@ -441,3 +440,4 @@ listAttributes[NSParagraphStyleAttributeName] = listParagraph;
 
 # 字符串本地化
 * 使用NSLocalizedString，可查看文章《字符串本地化》：（中文）<http://objccn.io/issue-9-3/> （英文）<http://www.objc.io/issue-9/string-localization.html>
+
