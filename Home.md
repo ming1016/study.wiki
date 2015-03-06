@@ -2,6 +2,8 @@
 * [[swift]]
 
 ## cocos
+### 字符串
+* [[iOS字符串]]
 ### 动画
 * [[Core Animation]]
 * [[Layer动画]]
