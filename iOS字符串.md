@@ -361,6 +361,7 @@ Table view的Delegate有个方法用来计算高度：tableView:heightForRowAtIn
 }
 ```
 计算真实高度需要使用boundingRectWithSize:options:context: 这个方法
+```objective-c
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath
 {
      CGFloat labelWidth = self.tableView.bounds.size.width - MyTableViewCellInset*2;
@@ -373,6 +374,7 @@ Table view的Delegate有个方法用来计算高度：tableView:heightForRowAtIn
 
      return (CGFloat) (ceil(boundingRect.size.height) + MyTableViewCellInset*2);
 }
+```
 
 ## 使用Text Kit和NSAttributedString进行布局
 先设置attributes
