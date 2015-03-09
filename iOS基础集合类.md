@@ -116,15 +116,79 @@ NSArray *filteredArray2 = [randomArray filteredArrayUsingPredicate:[NSPredicate 
 ## 性能
 同样数目的值，NSDictionary比NSArray要花费多得多的内存空间
 
-## 枚举
+## 排序
+使用NSArray的排序方法将键数组排序为新的对象
+```objective-c
+- (NSArray *)keysSortedByValueUsingSelector:(SEL)comparator;
+- (NSArray *)keysSortedByValueUsingComparator:(NSComparator)cmptr;
+- (NSArray *)keysSortedByValueWithOptions:(NSSortOptions)opts
+     usingComparator:(NSComparator)cmptr;
+```
 
+## 枚举
+* keysOfEntriesWithOptions:passingTest:，可并行
+```objective-c
+NSSet *matchingKeys = [randomDict keysOfEntriesWithOptions:NSEnumerationConcurrent
+passingTest:^BOOL(id key, id obj, BOOL *stop)
+{
+     return testObj(obj);
+}];
+NSArray *keys = matchingKeys.allObjects;
+NSArray *values = [randomDict objectsForKeys:keys notFoundMarker:NSNull.null];
+__unused NSDictionary *filteredDictionary = [NSDictionary dictionaryWithObjects:values
+     forKeys:keys];
+```
+* getObjects:andKeys: 枚举，基于c数组
+```objective-c
+NSMutableDictionary *mutableDictionary = [NSMutableDictionary dictionary];
+id __unsafe_unretained objects[numberOfEntries];
+id __unsafe_unretained keys[numberOfEntries];
+[randomDict getObjects:objects andKeys:keys];
+for (int i = 0; i < numberOfEntries; i++) {
+     id obj = objects[i];
+     id key = keys[i];
+     if (testObj(obj)) {
+          mutableDictionary[key] = obj;
+     }
+}
+```
+* block枚举
+```objective-c
+NSMutableDictionary *mutableDictionary = [NSMutableDictionary dictionary];
+[randomDict enumerateKeysAndObjectsUsingBlock:^(id key, id obj, BOOL *stop) {
+     if (testObj(obj)) {
+          mutableDictionary[key] = obj;
+     }
+}];
+```
+* NSFastEnumeration
+```objective-c
+NSMutableDictionary *mutableDictionary = [NSMutableDictionary dictionary];
+for (id key in randomDict) {
+     id obj = randomDict[key];
+     if (testObj(obj)) {
+          mutableDictionary[key] = obj;
+     }
+}
+```
+* NSEnumeration
+```objective-c
+NSMutableDictionary *mutableDictionary = [NSMutableDictionary dictionary];
+NSEnumerator *enumerator = [randomDict keyEnumerator];
+id key = nil;
+while ((key = [enumerator nextObject]) != nil) {
+     id obj = randomDict[key];
+     if (testObj(obj)) {
+          mutableDictionary[key] = obj;
+     }
+}
+```
 * 各个方法枚举时间参考
 | 枚举方法 / 时间 [ms] | 50.000 elements | 1.000.000 elements |
 | :------------ |---------------:| -----:|
-| indexesOfObjects:, concurrent | 1844.73 | 2.25 |
-| NSFastEnumeration (for in) | 3223.45 | 3.21 |
-| indexesOfObjects: | 4221.23 | 3.36 |
-| enumerateObjectsUsingBlock: | 5459.43 | 5.43 |
-| objectAtIndex: | 5282.67 | 5.53 |
-| NSEnumerator | 5566.92 | 5.75 |
-| filteredArrayUsingPredicate: | 6466.95 | 6.31 |
+| keysOfEntriesWithOptions:, concurrent | 16.65 | 425.24 |
+| getObjects:andKeys: | 30.33 | 798.49 |
+| keysOfEntriesWithOptions: | 30.59 | 856.93 |
+| enumerateKeysAndObjectsUsingBlock: | 36.33 | 882.93 |
+| NSFastEnumeration | 41.20 | 1043.42 |
+| NSEnumeration | 42.21 | 1113.08 |
