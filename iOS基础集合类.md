@@ -101,6 +101,7 @@ NSArray *filteredArray2 = [randomArray filteredArrayUsingPredicate:[NSPredicate 
 ```
 
 * 各个方法枚举时间参考，indexesOfObjectsWithOptions在开启了并发枚举的情况下比NSFastEnumeration快一倍。
+
 | 枚举方法 / 时间 [ms] | 10.000.000 elements | 10.000 elements |
 | :------------ |---------------:| -----:|
 | indexesOfObjects:, concurrent | 1844.73 | 2.25 |
