@@ -14,6 +14,7 @@
 * [[Core Animation]]
 * [[Layer动画]]
 * [[Collection View动画]]
+* [[VIew Controller转场]]
 
 ### 存储
 * [[Core Data]]
@@ -21,7 +22,6 @@
 ## iOS8
 
 ## iOS7
-
 
 # 第三方库
 * [[Cocoapods]]
