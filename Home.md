@@ -6,8 +6,9 @@
 * [[iOS基础集合类]]
 * [[Block]]
 
-### 字符串
+### 文字
 * [[iOS字符串]]
+* [[TextKit]]
 
 ### 动画
 * [[Core Animation]]
@@ -18,7 +19,9 @@
 * [[Core Data]]
 
 ## iOS8
+
 ## iOS7
+
 
 # 第三方库
 * [[Cocoapods]]
