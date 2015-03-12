@@ -5,6 +5,7 @@
 ### 基础
 * [[iOS基础集合类]]
 * [[Block]]
+* [[iOS Background Tasks]]
 
 ### 文字
 * [[iOS字符串]]
@@ -24,8 +25,6 @@
 * [[Core Data]]
 
 ## iOS8
-
-## iOS7
 
 # 第三方库
 * [[Cocoapods]]
