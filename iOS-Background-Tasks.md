@@ -1,4 +1,4 @@
-三种方式使得iOS程序在关闭的情况下能够在后台进行一些任务，更新程序界面快照等。这三个方法分别是Background Fetch，Remote Notification和NSURLSession的backgroundSessionConfiguration
+三种方式使得iOS程序即使在关闭或崩溃的情况下也能够在后台持续进行一些任务，比如更新程序界面快照，下载文件等。这三个方法分别是Background Fetch，Remote Notification和NSURLSession的backgroundSessionConfiguration
 # Background Fetch
 ## 开启
 首先在info plist文件中开启UIBackgroundModes的Background fetch。或者手动编辑这个值
