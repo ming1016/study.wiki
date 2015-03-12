@@ -1,4 +1,4 @@
-# NSSArray
+# NSArray
 ##排序
 * 逆序，array.reverseObjectEnumerator.allObjects
 * 数组中是字符串对象排序首选sortedArrayUsingSelector:
