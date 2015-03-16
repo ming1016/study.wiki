@@ -3,37 +3,37 @@
 
 ## cocos
 ### 基础
-* [[iOS基础集合类]]
-* [[Block]]
-* [[iOS Background Tasks]]
+* [[iOS基础集合类]] NSArray和NSDictionary的性能，排序，枚举
+* [[Block]] block的风险以及解决方法
+* [[iOS Background Tasks]] Background Fetch，Remote Notification和NSURLSession的backgroundSessionConfiguration这三个方法使得iOS程序在关闭或者崩溃状态下能够在后台持续进行一些任务，比如更新程序界面快照，下载文件等
 
 ### 文字
-* [[iOS字符串]]
-* [[TextKit]]
+* [[iOS字符串]] 如何使用正则表达式解析，NSScanner扫描，设置和使用CoreParse解析器来解析处理自定义符号等内容
+* [[TextKit]] 功能和结构
 
 ### UIKit
-* [[UICollectionView]]
+* [[UICollectionView]] 如何自定义布局
 
 ### 动画
-* [[Core Animation]]
-* [[Layer动画]]
-* [[Collection View动画]]
-* [[VIew Controller转场]]
+* [[Core Animation]] 基本动画，多步动画，沿路径动画，时间函数，动画组
+* [[Layer动画]] CAAction
+* [[Collection View动画]] 布局动画
+* [[VIew Controller转场]] 包含创建自定义动画类，使用GPUImage做转场动画
 
 ### 网络
-* [[NSURLConnection]]
-* [[NSURLSession]]
+* [[NSURLConnection]] 关联组件，异步请求
+* [[NSURLSession]] 相关组件，NSURLSessionTask，上传NSData，下载，NSURLSessionConfiguration的配置属性
 
 ### 存储
-* [[Core Data]]
+* [[Core Data]] 包含了如何让UITableView，UICollectionView和CoreData完美结合进行增删改操作，如何导入大量数据，如何利用NSEntityMigrationPolicy进行跨多版本的数据迁移和最后如何进行性能测试
 
 ## iOS8
 
 # 第三方库
-* [[Cocoapods]]
+* [[Cocoapods]] 更新步骤
 
 # 调试
-* [[iOS调试]]
+* [[iOS调试]] LLDB调试
 
 # Linux
 
