@@ -27,7 +27,7 @@
 * [[NSURLSession]] 相关组件，NSURLSessionTask，上传NSData，下载，NSURLSessionConfiguration的配置属性
 
 ### 存储
-* [[Core Data]] 包含了如何让UITableView，UICollectionView和CoreData完美结合进行增删改操作，如何导入大量数据，如何利用NSEntityMigrationPolicy进行跨多版本的数据迁移和最后如何进行性能测试
+* [[Core Data]] 包含了如何让UITableView，UICollectionView和CoreData完美结合进行增删改操作，如何导入大量数据，如何利用NSEntityMigrationPolicy进行跨多版本的数据迁移和最后如何进行性能测试，如何并行处理
 
 ## iOS8
 
