@@ -555,6 +555,10 @@ for (NSMappingModel *mappingModel in mappingModels) {
 ```
 调试迁移一个有用的启动参数是-com.apple.CoreData.MigrationDebug，设置1就会在console收到迁移数据时会出现的特殊的情况的信息。如果设置-com.apple.CoreData.SQLDebug 为 1还能够在console看到实际操作的SQL语句。
 
+# Core Data的并行处理
+* 官方文档有基本规则：<https://developer.apple.com/library/mac/#documentation/cocoa/conceptual/CoreData/Articles/cdConcurrency.html>
+* 处理步骤，先创建一个操作，创建一个managed object context，和main managed object context使用同样的persistent store coordinator，当context保存后就通知main managed object context，后再合并变化。可以参考这个范例<https://github.com/objcio/issue-2-background-core-data>
+
 
 
 # 性能测试
