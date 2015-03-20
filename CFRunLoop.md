@@ -152,7 +152,7 @@ UIImage *downloadedImage = ...;
      inModes:@[NSDefaultRunLoopMode]];
 ```
 
-## 接到程序崩溃时的信号
+## 接到程序崩溃时的信号进行自主处理例如弹出提示等
 ```objective-c
 CFRunLoopRef runLoop = CFRunLoopGetCurrent();
 NSArray *allModes = CFBridgingRelease(CFRunLoopCopyAllModes(runLoop));
@@ -164,7 +164,7 @@ while (1) {
 ```
 
 ## 异步测试
-```objectiv-c
+```objective-c
 - (BOOL)runUntilBlock:(BOOL(^)())block timeout:(NSTimeInterval)timeout
 {
      __block Boolean fulfilled = NO;
@@ -188,6 +188,7 @@ while (1) {
      return fulfilled;
 }
 ```
+
 
 
 
