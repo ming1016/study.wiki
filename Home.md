@@ -6,6 +6,7 @@
 * [[iOS基础集合类]] NSArray和NSDictionary的性能，排序，枚举
 * [[iOS并发编程]] 包含GCD，Operation Queues，Run Loops，如何在后台绘制UI，后台I/O处理，最佳安全实践避免互斥锁死锁优先级反转等，以及如何使用GCD监视进程文件文件夹，并发测试的方案等
 * [[CFRunLoop]] 从CF层面了解由于CFRunLoopMode机制iOS程序ScrollView的滑动为何如此平滑的原因。还有介绍AFNetworking如何单独发起一个global thread内置runloop达到不占用主线程又不耗CPU资源的
+* [[Objc Runtime]] 深入学习类，对象，Method，消息，Protocol，Category和Block的底层结构和运行时操作函数，还包含了优雅的使用Method Swizzling对用户行为进行追踪的Runtime实际使用案例
 * [[Block]] block的风险以及解决方法
 * [[iOS Background Tasks]] Background Fetch，Remote Notification和NSURLSession的backgroundSessionConfiguration这三个方法使得iOS程序在关闭或者崩溃状态下能够在后台持续进行一些任务，比如更新程序界面快照，下载文件等
 
@@ -37,7 +38,10 @@
 * [[Cocoapods]] 更新步骤
 
 # 调试
-* [[iOS调试]] LLDB调试
+* [[Xcode调试之LLDB]]
+
+# 开源项目分析
+* [[“RSSRead已阅”技术分析]]
 
 # Linux
 
@@ -48,3 +52,4 @@
 
 # 常用工具
 * [[MarkDown]]
+* [[RSS分类整理]]
