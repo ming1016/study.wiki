@@ -610,7 +610,7 @@ if (numClasses > 0) {
 # 成员变量与属性
 ## 基础数据类型
 ### Ivar
-实例变量类型，指向objc_ivar结构体的指针
+实例变量类型，指向objc_ivar结构体的指针，ivar指针地址是根据class结构体的地址加上基地址偏移字节得到的。
 ```objective-c
 typedef struct objc_ivar *Ivar;
 
@@ -675,6 +675,85 @@ typedef struct {
      const char *value; // 特性值
 } objc_property_attribute_t;
 ```
+
+### 示例
+下面代码会编译出错，Runtime Crash还是正常输出
+```objective-c
+@interface Sark : NSObject
+@property (nonatomic, copy) NSString *name;
+@end
+@implementation Sark
+- (void)speak
+{
+     NSLog(@"my name is %@", self.name);
+}
+@end
+@interface Test : NSObject
+@end
+@implementation Test
+- (instancetype)init
+{
+     self = [super init];
+     if (self) {
+          id cls = [Sark class];
+          void *obj = &cls;
+          [(__bridge id)obj speak];
+     }
+     return self;
+}
+@end
+int main(int argc, const char * argv[]) {
+     @autoreleasepool {
+          [[Test alloc] init];
+     }
+     return 0;
+}
+
+//结果正常输出
+2014-11-07 14:08:25.698 Test[1097:57255] my name is
+```
+obj为指向Sark Class的指针，相当于Sark的实例对象但是还是不一样，根据objc_msgSend流程，obj指针能够在方法列表中找到speak方法，所以运行正常。
+
+为了得到self.name能够输出的原因，可以加入调试代码
+```objective-c
+- (void)speak
+{
+     unsigned int numberOfIvars = 0;
+     Ivar *ivars = class_copyIvarList([self class], &numberOfIvars);
+     for(const Ivar *p = ivars; p < ivars+numberOfIvars; p++) {
+          Ivar const ivar = *p;
+          ptrdiff_t offset = ivar_getOffset(ivar);
+          const char *name = ivar_getName(ivar);
+          NSLog(@"Sark ivar name = %s, offset = %td", name, offset);
+     }
+     NSLog(@"my name is %p", &_name);
+     NSLog(@"my name is %@", *(&_name));
+}
+@implementation Test
+- (instancetype)init
+{
+     self = [super init];
+     if (self) {
+          NSLog(@"Test instance = %@", self);
+          void *self2 = (__bridge void *)self;
+          NSLog(@"Test instance pointer = %p", &self2);
+          id cls = [Sark class];
+          NSLog(@"Class instance address = %p", cls);
+          void *obj = &cls;
+          NSLog(@"Void *obj = %@", obj);
+          [(__bridge id)obj speak];
+     }
+     return self;
+}
+@end
+//输出
+2014-11-11 00:56:02.464 Test[10475:1071029] Test instance = 2014-11-11 00:56:02.464 Test[10475:1071029] Test instance pointer = 0x7fff5fbff7c8
+2014-11-11 00:56:02.465 Test[10475:1071029] Class instance address = 0x1000023c8
+2014-11-11 00:56:02.465 Test[10475:1071029] Void *obj = 2014-11-11 00:56:02.465 Test[10475:1071029] Sark ivar name = _name, offset = 8
+2014-11-11 00:56:02.465 Test[10475:1071029] my name is 0x7fff5fbff7c8
+2014-11-11 00:56:02.465 Test[10475:1071029] my name is
+```
+Sark中Propertyname会被转换成ivar到类的结构里，runtime会计算ivar的地址偏移来找ivar的最终地址，根据输出可以看出Sark class的指针地址加上ivar的偏移量正好跟Test对象指针地址。
 
 ## 关联对象
 关联对象是在运行时添加的类似成员。
