@@ -708,7 +708,6 @@ enum {
 };
 ```
 
-
 ### 属性
 ```objective-c
 // 获取属性名
@@ -859,8 +858,12 @@ objc_msgSend(receiver, selector, arg1, arg2, ...)
 ```
 编译器会根据情况在objc_msgSend，objc_msgSend_stret，objc_msgSendSuper，或objc_msgSendSuper_stret四个方法中选一个调用。如果是传递给超类就会调用带super的函数，如果返回是数据结构而不是一个值就会调用带stret的函数。在i386平台返回类型为浮点消息会调用objc_msgSend_fpret函数。
 
+举个例子，NSStringFromClass([self class])和NSStringFromClass([super class])输出都是self的类名。原因如下
+
+调用[self class]的时候先调用objc_msgSend，没有class这个方法，然后用objc_msgSendSuper就去父类找，还是没有，继续用objc_msgSendSuper到NSObject里找，结果找到了，查找NSObject中class方法的runtime源码会发现它会返回self，所以[self class]会返回self本身。同理[super class]相对前者就是少了objc_msgSend这一步，最后也会找到NSObject根类里的class方法，自然结果也是返回了self。
+
 ### Method中的接收消息对象参数和方法选择器参数
-在Method中使用self关键字来引用实例本身，self的内容即接收消息的对象是在Method运行时被传入的同时还有方法选择器。self和super都指向的是实例本身的class的结构体。
+在Method中使用self关键字来引用实例本身，self的内容即接收消息的对象是在Method运行时被传入的同时还有方法选择器。
 
 ### 获取Method地址
 使用NSObject提供的methodForSelector:方法可以获得Method的指针，通过指针调用实现代码。
