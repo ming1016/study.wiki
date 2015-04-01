@@ -4,7 +4,7 @@ Objc Runtime使得C具有了面向对象能力，在程序运行时创建，检�
 ## Runtime函数
 Runtime系统是由一系列的函数和数据结构组成的公共接口动态共享库，在/usr/include/objc目录下可以看到头文件，可以用其中一些函数通过C语言实现Objective-C中一样的功能。苹果官方文档<https://developer.apple.com/library/mac/documentation/Cocoa/Reference/ObjCRuntimeRef/index.html> 里有详细的Runtime函数文档。
 
-# 类与对象基础数据结构
+# Class和Object基础数据结构
 ## Class
 objc/runtime.h中objc_class结构体的定义如下：
 ```C
@@ -1160,6 +1160,109 @@ struct objc_category {
      struct objc_protocol_list *protocols OBJC2_UNAVAILABLE; // 分类所实现的协议列表
 }
 ```
+Category里面的方法加载过程，objc源码中找到objc-os.mm，函数_objc_init就是runtime的加载入口由libSystem调用，开始初始化，之后objc-runtime-new.mm里的map_images会加载map到内存，_read_images开始初始化这个map，这时会load所有Class，Protocol和Category，NSObject的+load方法就是这个时候调用的。下面是加载代码
+```objective-c
+// Discover categories.
+for (EACH_HEADER) {
+     category_t **catlist = _getObjc2CategoryList(hi, &count);
+     for (i = 0; i < count; i++) {
+          category_t *cat = catlist[i];
+          Class cls = remapClass(cat->cls);
+          if (!cls) {
+               // Category's target class is missing (probably weak-linked).
+               // Disavow any knowledge of this category.
+               catlist[i] = nil;
+               if (PrintConnecting) {
+                    _objc_inform("CLASS: IGNORING category \?\?\?(%s) %p with "
+                         "missing weak-linked target class",
+                         cat->name, cat);
+               }
+               continue;
+          }
+          // Process this category.
+          // First, register the category with its target class.
+          // Then, rebuild the class's method lists (etc) if
+          // the class is realized.
+          BOOL classExists = NO;
+          if (cat->instanceMethods || cat->protocols || cat->instanceProperties)
+          {
+               addUnattachedCategoryForClass(cat, cls, hi);
+               if (cls->isRealized()) {
+                    remethodizeClass(cls);
+                    classExists = YES;
+               }
+               if (PrintConnecting) {
+                    _objc_inform("CLASS: found category -%s(%s) %s",
+                         cls->nameForLogging(), cat->name,
+                         classExists ? "on existing class" : "");
+               }
+          }
+          if (cat->classMethods || cat->protocols /* || cat->classProperties */)
+          {
+               addUnattachedCategoryForClass(cat, cls->ISA(), hi);
+               if (cls->ISA()->isRealized()) {
+                    remethodizeClass(cls->ISA());
+               }
+               if (PrintConnecting) {
+                    _objc_inform("CLASS: found category +%s(%s)",
+                         cls->nameForLogging(), cat->name);
+               }
+          }
+     }
+}
+
+//调用remethodizeClass方法，在其实现里调用attachCategoryMethods
+static void
+attachCategoryMethods(Class cls, category_list *cats, bool flushCaches)
+{
+     if (!cats) return;
+     if (PrintReplacedMethods) printReplacements(cls, cats);
+     bool isMeta = cls->isMetaClass();
+     method_list_t **mlists = (method_list_t **)
+          _malloc_internal(cats->count * sizeof(*mlists));
+     // Count backwards through cats to get newest categories first
+     int mcount = 0;
+     int i = cats->count;
+     BOOL fromBundle = NO;
+     while (i--) {
+          method_list_t *mlist = cat_method_list(cats->list[i].cat, isMeta);
+          if (mlist) {
+               mlists[mcount++] = mlist;
+               fromBundle |= cats->list[i].fromBundle;
+          }
+     }
+     attachMethodLists(cls, mlists, mcount, NO, fromBundle, flushCaches);
+     _free_internal(mlists);
+}
+```
+示例，下面的代码会编译错误，Runtime Crash还是会正常输出
+```objective-c
+@interface NSObject (Sark)
++ (void)foo;
+@end
+@implementation NSObject (Sark)
+- (void)foo
+{
+     NSLog(@"IMP: -[NSObject(Sark) foo]");
+}
+@end
+int main(int argc, const char * argv[]) {
+     @autoreleasepool {
+          [NSObject foo];
+          [[NSObject new] foo];
+     }
+     return 0;
+}
+//结果，正常输出结果如下
+2014-11-06 13:11:46.694 Test[14872:1110786] IMP: -[NSObject(Sark) foo]
+2014-11-06 13:11:46.695 Test[14872:1110786] IMP: -[NSObject(Sark) foo]
+```
+objc runtime加载后NSObject的Sark Category被加载，头文件+(void)foo没有IMP，只会出现一个warning。被加到Class的Method list里的方法只有-(void)foo，Meta Class的方法列表里没有。
+
+执行[NSObject foo]时，会在Meta Class的Method list里找，找不着就继续往super class里找，NSObject Meta Clas的super class是NSObject本身，这时在NSObject的Method list里就有foo这个方法了，能够正常输出。
+
+执行[[NSObject new] foo]就简单的多了，[NSObject new]生成一个实例，实例的Method list是有foo方法的，于是正常输出。
+
 
 ### Protocol
 Protocol其实就是一个对象结构体
