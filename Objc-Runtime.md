@@ -90,6 +90,30 @@ void TestMetaClass(id self, SEL _cmd) {
      NSLog(@"NSObject's meta class is %p", objc_getClass((__bridge void *)[NSObject class]));
 }
 
+@implementation Test
+- (void)ex_registerClassPair {
+
+     Class newClass = objc_allocateClassPair([NSError class], "TestClass", 0);
+     class_addMethod(newClass, @selector(testMetaClass), (IMP)TestMetaClass, "v@:");
+     objc_registerClassPair(newClass);
+
+     id instance = [[newClass alloc] initWithDomain:@"some domain" code:0 userInfo:nil];
+     [instance performSelector:@selector(testMetaClass)];
+}
+@end
+```
+运行结果
+```objective-c
+2014-10-20 22:57:07.352 mountain[1303:41490] This objcet is 0x7a6e22b0
+2014-10-20 22:57:07.353 mountain[1303:41490] Class is TestStringClass, super class is NSError
+2014-10-20 22:57:07.353 mountain[1303:41490] Following the isa pointer 0 times gives 0x7a6e21b0
+2014-10-20 22:57:07.353 mountain[1303:41490] Following the isa pointer 1 times gives 0x0
+2014-10-20 22:57:07.353 mountain[1303:41490] Following the isa pointer 2 times gives 0x0
+2014-10-20 22:57:07.353 mountain[1303:41490] Following the isa pointer 3 times gives 0x0
+2014-10-20 22:57:07.353 mountain[1303:41490] NSObject's class is 0xe10000
+2014-10-20 22:57:07.354 mountain[1303:41490] NSObject's meta class is 0x0
+```
+
 举个例子
 ```objective-c
 @interface Sark : NSObject
@@ -134,33 +158,7 @@ res3第一次是Sark Meta Class，第二次super class 后就是NSObject Meta Cl
 
 res4是Sark Meta Class，所以返回也是false
 
-#pragma mark -
 
-@implementation Test
-
-- (void)ex_registerClassPair {
-
-     Class newClass = objc_allocateClassPair([NSError class], "TestClass", 0);
-     class_addMethod(newClass, @selector(testMetaClass), (IMP)TestMetaClass, "v@:");
-     objc_registerClassPair(newClass);
-
-     id instance = [[newClass alloc] initWithDomain:@"some domain" code:0 userInfo:nil];
-     [instance performSelector:@selector(testMetaClass)];
-}
-
-@end
-```
-运行结果
-```objective-c
-2014-10-20 22:57:07.352 mountain[1303:41490] This objcet is 0x7a6e22b0
-2014-10-20 22:57:07.353 mountain[1303:41490] Class is TestStringClass, super class is NSError
-2014-10-20 22:57:07.353 mountain[1303:41490] Following the isa pointer 0 times gives 0x7a6e21b0
-2014-10-20 22:57:07.353 mountain[1303:41490] Following the isa pointer 1 times gives 0x0
-2014-10-20 22:57:07.353 mountain[1303:41490] Following the isa pointer 2 times gives 0x0
-2014-10-20 22:57:07.353 mountain[1303:41490] Following the isa pointer 3 times gives 0x0
-2014-10-20 22:57:07.353 mountain[1303:41490] NSObject's class is 0xe10000
-2014-10-20 22:57:07.354 mountain[1303:41490] NSObject's meta class is 0x0
-```
 
 # 类与对象操作函数
 runtime有很多的函数可以操作类和对象。类相关的是class为前缀，对象相关操作是objc或object_为前缀。
