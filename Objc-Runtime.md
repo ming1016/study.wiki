@@ -90,6 +90,50 @@ void TestMetaClass(id self, SEL _cmd) {
      NSLog(@"NSObject's meta class is %p", objc_getClass((__bridge void *)[NSObject class]));
 }
 
+举个例子
+```objective-c
+@interface Sark : NSObject
+@end
+@implementation Sark
+@end
+int main(int argc, const char * argv[]) {
+     @autoreleasepool {
+          BOOL res1 = [(id)[NSObject class] isKindOfClass:[NSObject class]];
+          BOOL res2 = [(id)[NSObject class] isMemberOfClass:[NSObject class]];
+          BOOL res3 = [(id)[Sark class] isKindOfClass:[Sark class]];
+          BOOL res4 = [(id)[Sark class] isMemberOfClass:[Sark class]];
+          NSLog(@"%d %d %d %d", res1, res2, res3, res4);
+     }
+     return 0;
+}
+
+//输出
+2014-11-05 14:45:08.474 Test[9412:721945] 1 0 0 0
+```
+先看看isKindOfClass和isMemberOfClass在Object.mm中的实现
+```objective-c
+- (BOOL)isKindOf:aClass
+{
+     Class cls;
+     for (cls = isa; cls; cls = cls->superclass)
+          if (cls == (Class)aClass)
+               return YES;
+     return NO;
+}
+
+- (BOOL)isMemberOf:aClass
+{
+     return isa == (Class)aClass;
+}
+```
+res1中，可以从isKindOfClass看出NSObject class的isa第一次会指向NSObject的Meta Class，接着Super class时会NSObject的Meta Class根据前面讲的闭环可以知道是会指到NSObject class，这样res1的bool值就是真了。
+
+res2的话因为是isMemberOf就只有一次，那么是NSObject的Meta Class和NSObject class不同返回的bool值就是false了。
+
+res3第一次是Sark Meta Class，第二次super class 后就是NSObject Meta Class了，返回也是false
+
+res4是Sark Meta Class，所以返回也是false
+
 #pragma mark -
 
 @implementation Test
