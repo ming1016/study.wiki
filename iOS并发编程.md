@@ -167,6 +167,25 @@ for (NSUInteger i = 0; i < threadCount; i++) {
      return self;
 }
 ```
+5种队列，主队列（main queue）,四种通用调度队列，自己定制的队列。四种通用调度队列为
+* QOS_CLASS_USER_INTERACTIVE：user interactive等级表示任务需要被立即执行提供好的体验，用来更新UI，响应事件等。这个等级最好保持小规模。
+* QOS_CLASS_USER_INITIATED：user initiated等级表示任务由UI发起异步执行。适用场景是需要及时结果同时又可以继续交互的时候。
+* QOS_CLASS_UTILITY：utility等级表示需要长时间运行的任务，伴有用户可见进度指示器。经常会用来做计算，I/O，网络，持续的数据填充等任务。这个任务节能。
+* QOS_CLASS_BACKGROUND：background等级表示用户不会察觉的任务，使用它来处理预加载，或者不需要用户交互和对时间不敏感的任务。
+
+示例：后台加载显示图片
+```swift
+override func viewDidLoad() {
+     super.viewDidLoad()
+
+     dispatch_async(dispatch_get_global_queue(Int(QOS_CLASS_USER_INITIATED.value), 0)) { // 1
+          let overlayImage = self.faceOverlayImageFromImage(self.image)
+          dispatch_async(dispatch_get_main_queue()) { // 2
+               self.fadeInNewImage(overlayImage) // 3
+          }
+     }
+}
+```
 
 ## 多线程并发读写同一个资源
 ```objective-c
@@ -583,6 +602,7 @@ swap(Y, X); // 线程 2
 * 使用SenTestingKit框架测试：<https://github.com/nxtbgthng/SenTestingKitAsync>
 * kiwi：<https://github.com/allending/Kiwi>
 * GHunit：<https://github.com/gabriel/gh-unit/>
+
 
 
 
