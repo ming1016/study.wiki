@@ -138,8 +138,7 @@ for (NSUInteger i = 0; i < threadCount; i++) {
 }
 ```
 
-## 延后执行
-使用dispatch_after
+## dispatch_after延后执行
 ```objective-c
 - (void)foo
 {
@@ -148,6 +147,22 @@ for (NSUInteger i = 0; i < threadCount; i++) {
      dispatch_after(popTime, dispatch_get_main_queue(), ^(void){
           [self bar];
      });
+}
+```
+范例，实现一个推迟出现弹出框提示，比如说提示用户评价等功能。
+```swift
+func showOrHideNavPrompt() {
+     let delayInSeconds = 1.0
+     let popTime = dispatch_time(DISPATCH_TIME_NOW,
+          Int64(delayInSeconds * Double(NSEC_PER_SEC))) // 在这里声明推迟的时间
+     dispatch_after(popTime, GlobalMainQueue) { // 等待delayInSeconds将闭包异步到主队列
+          let count = PhotoManager.sharedManager.photos.count
+          if count > 0 {
+               self.navigationItem.prompt = nil
+          } else {
+               self.navigationItem.prompt = "Add photos with faces to Googlyify them!"
+          }
+     }
 }
 ```
 
@@ -178,16 +193,48 @@ for (NSUInteger i = 0; i < threadCount; i++) {
 override func viewDidLoad() {
      super.viewDidLoad()
 
-     dispatch_async(dispatch_get_global_queue(Int(QOS_CLASS_USER_INITIATED.value), 0)) { // 1
+     dispatch_async(dispatch_get_global_queue(Int(QOS_CLASS_USER_INITIATED.value), 0)) { // 将工作从主线程转移到全局队列中，这是dispatch_async调用，异步提交保证调用线程会继续执行下去，这样viewDidLoad在主线程上能够更早完成，
           let overlayImage = self.faceOverlayImageFromImage(self.image)
-          dispatch_async(dispatch_get_main_queue()) { // 2
-               self.fadeInNewImage(overlayImage) // 3
+          dispatch_async(dispatch_get_main_queue()) { // 新图完成，把一个闭包加入主线程用来更新UIImageView，只有在主线程能操作UIKit。
+               self.fadeInNewImage(overlayImage) // 更新UI
           }
      }
 }
 ```
+何时使用何种队列类型
+* 主队列（顺序）：队列中有任务完成需要更新UI时，dispatch_after在这种类型中使用。
+* 并发队列：用来执行与UI无关的后台任务，dispatch_sync放在这里，方便等待任务完成进行后续处理或和dispatch barrier同步
+* 自定义顺序队列：顺序执行后台任务并追踪它时。这样做同时只有一个任务在执行可以防止资源竞争。dipatch barriers解决读写锁问题的放在这里处理
 
-## 多线程并发读写同一个资源
+可以使用下面的方法简化QoS等级参数的写法
+```swift
+var GlobalMainQueue: dispatch_queue_t {
+     return dispatch_get_main_queue()
+}
+var GlobalUserInteractiveQueue: dispatch_queue_t {
+     return dispatch_get_global_queue(Int(QOS_CLASS_USER_INTERACTIVE.value), 0)
+}
+var GlobalUserInitiatedQueue: dispatch_queue_t {
+     return dispatch_get_global_queue(Int(QOS_CLASS_USER_INITIATED.value), 0)
+}
+var GlobalUtilityQueue: dispatch_queue_t {
+     return dispatch_get_global_queue(Int(QOS_CLASS_UTILITY.value), 0)
+}
+var GlobalBackgroundQueue: dispatch_queue_t {
+     return dispatch_get_global_queue(Int(QOS_CLASS_BACKGROUND.value), 0)
+}
+
+//使用起来就是这样，易读而且容易看出在使用哪个队列
+dispatch_async(GlobalUserInitiatedQueue) {
+     let overlayImage = self.faceOverlayImageFromImage(self.image)
+     dispatch_async(GlobalMainQueue) {
+          self.fadeInNewImage(overlayImage)
+     }
+}
+```
+
+## 使用Barrier Task方法Dispatch Barrier解决多线程并发读写同一个资源发生死锁
+Dispatch Barrier确保提交的闭包是指定队列中在特定时段唯一在执行的一个。在所有先于Dispatch Barrier的任务都完成的情况下这个闭包才开始执行。轮到这个闭包时barrier会执行这个闭包并且确保队列在此过程不会执行其它任务。闭包完成后队列恢复。
 ```objective-c
 //创建队列
 self.isolationQueue = dispatch_queue_create([label UTF8String], DISPATCH_QUEUE_CONCURRENT);
@@ -205,6 +252,32 @@ self.isolationQueue = dispatch_queue_create([label UTF8String], DISPATCH_QUEUE_C
      });
 }
 ```
+swift示例
+```swift
+//使用dispatch_queue_create初始化一个并发队列。第一个参数遵循反向DNS命名习惯，方便描述，第二个参数是指出是并发还是顺序。
+private let concurrentPhotoQueue = dispatch_queue_create(
+"com.raywenderlich.GooglyPuff.photoQueue", DISPATCH_QUEUE_CONCURRENT)
+
+func addPhoto(photo: Photo) {
+     dispatch_barrier_async(concurrentPhotoQueue) { // 将写操作加入到自定义的队列。开始执行时这个就是队列中唯一的一个在执行的任务。
+          self._photos.append(photo) // barrier能够保障不会和其他任务同时进行。
+          dispatch_async(GlobalMainQueue) { // 涉及到UI所以这个通知应该在主线程中，所以分派另一个异步任务到主队列中。
+               self.postContentAddedNotification()
+          }
+     }
+}
+
+//上面是解决了写可能发生死锁，下面是使用dispatch_sync解决读时可能会发生的死锁。
+var photos: [Photo] {
+     var photosCopy: [Photo]!
+     dispatch_sync(concurrentPhotoQueue) { // 同步调度到concurrentPhotoQueue队列执行读操作
+          photosCopy = self._photos // 保存
+     }
+     return photosCopy
+}
+//这样读写问题都解决了。
+```
+
 都用异步处理避免死锁，异步的缺点在于调试不方便，但是比起同步容易产生死锁这个副作用还算小的。
 
 ## 异步API写法
