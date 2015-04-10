@@ -203,8 +203,8 @@ override func viewDidLoad() {
 ```
 何时使用何种队列类型
 * 主队列（顺序）：队列中有任务完成需要更新UI时，dispatch_after在这种类型中使用。
-* 并发队列：用来执行与UI无关的后台任务，dispatch_sync放在这里，方便等待任务完成进行后续处理或和dispatch barrier同步
-* 自定义顺序队列：顺序执行后台任务并追踪它时。这样做同时只有一个任务在执行可以防止资源竞争。dipatch barriers解决读写锁问题的放在这里处理
+* 并发队列：用来执行与UI无关的后台任务，dispatch_sync放在这里，方便等待任务完成进行后续处理或和dispatch barrier同步。dispatch groups放在这里也不错。
+* 自定义顺序队列：顺序执行后台任务并追踪它时。这样做同时只有一个任务在执行可以防止资源竞争。dipatch barriers解决读写锁问题的放在这里处理。dispatch groups也是放在这里。
 
 可以使用下面的方法简化QoS等级参数的写法
 ```swift
@@ -309,7 +309,75 @@ dispatch_apply(height, dispatch_get_global_queue(0, 0), ^(size_t y) {
 });
 ```
 
-## Block组合
+## Block组合Dispatch_groups
+dispatch groups是专门用来监视多个异步任务。dispatch_group_t实例用来追踪不同队列中的不同任务。
+
+当group里所有事件都完成GCD API有两种方式发送通知，第一种是dispatch_group_wait，会阻塞当前进程，等所有任务都完成或等待超时。第二种方法是使用dispatch_group_notify，异步执行闭包，不会阻塞。
+
+第一种使用dispatch_group_wait的swift的例子：
+```swift
+func downloadPhotosWithCompletion(completion: BatchPhotoDownloadingCompletionClosure?) {
+     dispatch_async(GlobalUserInitiatedQueue) { // 因为dispatch_group_wait会租塞当前进程，所以要使用dispatch_async将整个方法要放到后台队列才能够保证主线程不被阻塞
+          var storedError: NSError!
+          var downloadGroup = dispatch_group_create() // 创建一个dispatch group
+
+          for address in [OverlyAttachedGirlfriendURLString,
+               SuccessKidURLString,
+               LotsOfFacesURLString]
+          {
+               let url = NSURL(string: address)
+               dispatch_group_enter(downloadGroup) // dispatch_group_enter是通知dispatch group任务开始了，dispatch_group_enter和dispatch_group_leave是成对调用，不然程序就崩溃了。
+               let photo = DownloadPhoto(url: url!) {
+                    image, error in
+                    if let error = error {
+                         storedError = error
+                    }
+                    dispatch_group_leave(downloadGroup) // 保持和dispatch_group_enter配对。通知任务已经完成
+               }
+               PhotoManager.sharedManager.addPhoto(photo)
+          }
+
+          dispatch_group_wait(downloadGroup, DISPATCH_TIME_FOREVER) // dispatch_group_wait等待所有任务都完成直到超时。如果任务完成前就超时了，函数会返回一个非零值，可以通过返回值判断是否超时。也可以用DISPATCH_TIME_FOREVER表示一直等。
+          dispatch_async(GlobalMainQueue) { // 这里可以保证所有图片任务都完成，然后在main queue里加入完成后要处理的闭包，会在main queue里执行。
+               if let completion = completion { // 执行闭包内容
+                    completion(error: storedError)
+               }
+          }
+     }
+}
+```
+
+第一种使用dispatch_group_wait的swift的例子：
+```swift
+func downloadPhotosWithCompletion(completion: BatchPhotoDownloadingCompletionClosure?) {
+     // 不用加dispatch_async，因为没有阻塞主进程
+     var storedError: NSError!
+     var downloadGroup = dispatch_group_create()
+
+     for address in [OverlyAttachedGirlfriendURLString,
+          SuccessKidURLString,
+          LotsOfFacesURLString]
+     {
+          let url = NSURL(string: address)
+          dispatch_group_enter(downloadGroup)
+          let photo = DownloadPhoto(url: url!) {
+               image, error in
+               if let error = error {
+                    storedError = error
+               }
+               dispatch_group_leave(downloadGroup)
+          }
+          PhotoManager.sharedManager.addPhoto(photo)
+     }
+
+     dispatch_group_notify(downloadGroup, GlobalMainQueue) { // dispatch_group_notify和dispatch_group_wait的区别就是是异步执行闭包的，当dispatch groups中没有剩余的任务时闭包才执行。这里是指明在主队列中执行。
+          if let completion = completion {
+               completion(error: storedError)
+          }
+     }
+}
+```
+
 ```objective-c
 dispatch_group_t group = dispatch_group_create();
 
@@ -675,9 +743,5 @@ swap(Y, X); // 线程 2
 * 使用SenTestingKit框架测试：<https://github.com/nxtbgthng/SenTestingKitAsync>
 * kiwi：<https://github.com/allending/Kiwi>
 * GHunit：<https://github.com/gabriel/gh-unit/>
-
-
-
-
 
 
