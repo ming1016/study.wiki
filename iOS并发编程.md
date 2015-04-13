@@ -308,6 +308,38 @@ dispatch_apply(height, dispatch_get_global_queue(0, 0), ^(size_t y) {
      }
 });
 ```
+示例：
+```swift
+func downloadPhotosWithCompletion(completion: BatchPhotoDownloadingCompletionClosure?) {
+     var storedError: NSError!
+     var downloadGroup = dispatch_group_create()
+     let addresses = [OverlyAttachedGirlfriendURLString,
+          SuccessKidURLString,
+          LotsOfFacesURLString]
+
+     dispatch_apply(UInt(addresses.count), GlobalUserInitiatedQueue) {
+          i in
+          let index = Int(i)
+          let address = addresses[index]
+          let url = NSURL(string: address)
+          dispatch_group_enter(downloadGroup)
+          let photo = DownloadPhoto(url: url!) {
+               image, error in
+               if let error = error {
+                    storedError = error
+               }
+               dispatch_group_leave(downloadGroup)
+          }
+          PhotoManager.sharedManager.addPhoto(photo)
+     }
+
+     dispatch_group_notify(downloadGroup, GlobalMainQueue) {
+          if let completion = completion {
+               completion(error: storedError)
+          }
+     }
+}
+```
 
 ## Block组合Dispatch_groups
 dispatch groups是专门用来监视多个异步任务。dispatch_group_t实例用来追踪不同队列中的不同任务。
@@ -443,6 +475,54 @@ dispatch_group_notify(group, dispatch_get_main_queue(), ^(){
 注意事项
 * dispatch_group_enter() 必须运行在 dispatch_group_leave() 之前。
 * dispatch_group_enter() 和 dispatch_group_leave() 需要成对出现的
+
+## 使用dispatch block object（调度块）在任务执行前进行取消
+dispatch block object可以为队列中的对象设置
+示例，下载图片中途进行取消
+```swift
+func downloadPhotosWithCompletion(completion: BatchPhotoDownloadingCompletionClosure?) {
+     var storedError: NSError!
+     let downloadGroup = dispatch_group_create()
+     var addresses = [OverlyAttachedGirlfriendURLString,
+          SuccessKidURLString,
+          LotsOfFacesURLString]
+     addresses += addresses + addresses // 扩展address数组，复制3份
+     var blocks: [dispatch_block_t] = [] // 一个保存block的数组
+
+     for i in 0 ..< addresses.count {
+          dispatch_group_enter(downloadGroup)
+          let block = dispatch_block_create(DISPATCH_BLOCK_INHERIT_QOS_CLASS) { // 创建一个block，block的标志是DISPATCH_BLOCK_INHERIT_QOS_CLASS
+               let index = Int(i)
+               let address = addresses[index]
+               let url = NSURL(string: address)
+               let photo = DownloadPhoto(url: url!) {
+                    image, error in
+                    if let error = error {
+                         storedError = error
+                    }
+                    dispatch_group_leave(downloadGroup)
+               }
+               PhotoManager.sharedManager.addPhoto(photo)
+          }
+          blocks.append(block)
+          dispatch_async(GlobalMainQueue, block) // 把这个block放到GlobalMainQueue上异步调用。因为全局队列是一个顺序队列所以方便取消对象block，同时可以保证下载任务在downloadPhotosWithCompletion返回后才开始执行。
+     }
+
+     for block in blocks[3 ..< blocks.count] { 
+          let cancel = arc4random_uniform(2) // 随机返回一个整数，会返回0或1
+          if cancel == 1 {
+               dispatch_block_cancel(block) // 如果是1就取消block，这个只能发生在block还在队列中并没有开始的情况下。因为把block已经放到了GlobalMainQueue中，所以这个地方会先执行，执行完了才会执行block。
+               dispatch_group_leave(downloadGroup) // 因为已经dispatch_group_enter了，所以取消时也要将其都leave掉。
+          }
+     }
+
+     dispatch_group_notify(downloadGroup, GlobalMainQueue) {
+          if let completion = completion {
+               completion(error: storedError)
+          }
+     }
+}
+```
 
 ## 用GCD监视进程
 ```objective-c
@@ -743,5 +823,9 @@ swap(Y, X); // 线程 2
 * 使用SenTestingKit框架测试：<https://github.com/nxtbgthng/SenTestingKitAsync>
 * kiwi：<https://github.com/allending/Kiwi>
 * GHunit：<https://github.com/gabriel/gh-unit/>
+
+
+
+
 
 
