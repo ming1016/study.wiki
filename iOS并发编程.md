@@ -379,7 +379,7 @@ func downloadPhotosWithCompletion(completion: BatchPhotoDownloadingCompletionClo
 }
 ```
 
-第一种使用dispatch_group_wait的swift的例子：
+第二种使用dispatch_group_notify的swift的例子：
 ```swift
 func downloadPhotosWithCompletion(completion: BatchPhotoDownloadingCompletionClosure?) {
      // 不用加dispatch_async，因为没有阻塞主进程
