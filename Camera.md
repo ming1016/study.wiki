@@ -14,7 +14,7 @@ ISO也叫胶卷速度，衡量图像传感器对光的敏感程度。亮的时�
 ## 如何处理图像数据
 处理位图的类是UIImage，CGImage(Core Graphics)和CIImage(Core Image)。从NSData得到UIImage使用imageWithContentsOfFiles:方法。
 
-## 从相机获得图像
+## 从相机捕捉图像
 * 相比较UIImagePickerController使用AVFoundation能够直接访问相机，提供完全的操作权，比如用编程方式更改硬件参数，或者操纵实时预览图。
 * 先创建AVCaptureStillImageOutput对象，使用captureStillImageAsynchronouslyFromConnection: completionHandler: 方法。
 * 使用AVCaptureStillImageOutput中的类方法jpegStillImageNSDataRepresentation:将其转换成NSData对象，接着用imageWithData:得到一个UIImage
@@ -25,7 +25,190 @@ ISO也叫胶卷速度，衡量图像传感器对光的敏感程度。亮的时�
 * AVCaptureDevice：控制硬件特性，比如镜头位置，曝光，闪光灯
 * AVCaptureDeviceInput：设备数据
 * AVCaptureOutput：抽象类包括了三种静态图片捕捉类
-** AVCaptureStillImageOutput
+* - AVCaptureStillImageOutput：用于捕捉静态图片
+* - AVCaptureMetadataOutput：启用检测人脸和二维码
+* - AVCaptureVideoOutput：实时预览图提供原始帧
+* AVCaptureSession：管理输入输出之间数据流，以及在出现问题时生成运行时错误。
+* AVCaptureVideoPreviewLayer：CALayer的子类，用于自动显示相机产生的实时图像，
+
+### 捕捉设置
+```swift
+//先需要一个AVCaptureSession对象
+let session = AVCaptureSession()
+
+//接着遍历所能提供视频数据设备并检查position属性。
+let availableCameraDevices = AVCaptureDevice.devicesWithMediaType(AVMediaTypeVideo)
+for device in availableCameraDevices as [AVCaptureDevice] {
+     if device.position == .Back {
+          backCameraDevice = device
+     }
+     else if device.position == .Front {
+          frontCameraDevice = device
+     }
+}
+
+//发现合适的相机设备，就可以获得相关的AVCaptureDeviceInput对象。将它设置为session输入：
+var error:NSError?
+
+let possibleCameraInput: AnyObject? = AVCaptureDeviceInput.deviceInputWithDevice(backCameraDevice, error: &error)
+if let backCameraInput = possibleCameraInput as? AVCaptureDeviceInput {
+     if self.session.canAddInput(backCameraInput) {
+          self.session.addInput(backCameraInput)
+     }
+}
+//第一次调用AVCaptureDeviceInput.deviceInputWithDevice()会出发系统提示，向用户请求访问相机。
+let authorizationStatus = AVCaptureDevice.authorizationStatusForMediaType(AVMediaTypeVideo)
+switch authorizationStatus {
+case .NotDetermined:
+     // 许可对话没有出现，发起授权许可
+     AVCaptureDevice.requestAccessForMediaType(AVMediaTypeVideo,
+          completionHandler: { (granted:Bool) -> Void in
+          if granted {
+               // 继续
+          }
+          else {
+               // 用户拒绝，无法继续
+          }
+     })
+case .Authorized:
+     // 继续
+case .Denied, .Restricted:
+     // 用户明确地拒绝授权，或者相机设备无法访问
+}
+
+//允许访问后的处理，有两种方法显示来自相机的图像流。
+//第一种，生成一个带有AVCaptureVideoPreviewLayer的view。用capture session做初始参数。AVCaptureVideoPreviewLayer会自动的显示来自相机输出
+previewLayer = AVCaptureVideoPreviewLayer.layerWithSession(session) as AVCaptureVideoPreviewLayer
+previewLayer.frame = view.bounds
+view.layer.addSublayer(previewLayer)
+
+//第二种，从输出数据流捕捉单一图像帧，使用OpenGL手动显示在view上。这种方法适用于想实时预览滤镜效果的情况。
+glContext = EAGLContext(API: .OpenGLES2) //
+glView = GLKView(frame: viewFrame, context: glContext)
+ciContext = CIContext(EAGLContext: glContext)
+//AVCaptureVideoOutput
+videoOutput = AVCaptureVideoDataOutput()
+videoOutput.setSampleBufferDelegate(self, queue: dispatch_queue_create("sample buffer delegate", DISPATCH_QUEUE_SERIAL))
+if session.canAddOutput(self.videoOutput) {
+session.addOutput(self.videoOutput)
+}
+
+//创建完AVCaptureVideoDataOutput后需要通过代理captureOutput(_:didOutputSampleBuffer:fromConnection:)获得所有图像帧，将他们绘制在GLKView中。
+func captureOutput(captureOutput: AVCaptureOutput!, didOutputSampleBuffer sampleBuffer: CMSampleBuffer!, fromConnection connection: AVCaptureConnection!) {
+     let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer)
+     let image = CIImage(CVPixelBuffer: pixelBuffer)
+     if glContext != EAGLContext.currentContext() {
+          EAGLContext.setCurrentContext(glContext)
+     }
+     glView.bindDrawable()
+     ciContext.drawImage(image, inRect:image.extent(), fromRect: image.extent())
+     glView.display()
+}
+//注意的问题， AVCaptureVideoPreviewLayer会自动处理样本旋转90度的情况。
+
+//使用AVCaptureStillImageOutput捕捉静态图片。
+stillCameraOutput = AVCaptureStillImageOutput()
+if self.session.canAddOutput(self.stillCameraOutput) {
+     self.session.addOutput(self.stillCameraOutput)
+}
+
+//配置，为对象找最合适的配置。有两个方法，简单的方法是使用session preset
+session.sessionPreset = AVCaptureSessionPresetPhoto //AVCaptureSessionPresetPhoto会为照片捕捉选择最合适的配置，允许使用最高的感光度（ISO）和曝光时间。基于相位检测（phase detection）的自动对焦，以及输出全分辨率的JPEG格式压缩的静态图片。使用AVCaptureDeviceFormat这个类可以有更多的操控，比如静态分辨率，视频预览分辨率，自动对焦类型，感光度和曝光时间限制，支持格式都在AVCaptureDevice.formats中，可以赋值给AVCaptureDevice的activeFormat。
+```
+
+### 操作相机
+到了iOS8后可以对所有参数进行手动调整了。包括镜头光圈。
+```swift
+//先启动相机
+sessionQueue = dispatch_queue_create("com.example.camera.capture_session", DISPATCH_QUEUE_SERIAL)
+dispatch_async(sessionQueue) { () -> Void in
+     self.session.startRunning()
+}
+
+//建议将所有block调用操作和配置分配到后台串行队列中。在相机设备改变一些参数前先锁定，改完再解锁
+var error:NSError?
+if currentDevice.lockForConfiguration(&error) {
+     // 锁定成功，继续配置
+     // currentDevice.unlockForConfiguration()
+}
+else {
+     // 出错，相机可能已经被锁
+}
+```
+
+### 对焦
+AVCaptureFocusMode枚举描述可用对焦模式
+* locked：镜片固定位置
+* AutoFocus：先自动对焦一次就处于Locked模式
+* ContinuousAutoFocus：场景改变自动重新对焦到画面中心点
+
+对焦可以使用UISlider设置，类似单反对焦环。手动对焦有个辅助标识指向清晰区域，可以通过对焦峰值（focus peaking）将对焦区域高亮显示的方式，方法是使用阈值边缘（threshold edge）滤镜，自定义CIFilter或GPUImageThresholdEdgeDetectionFilter，并调用AVCaptureAudioDataOutputSampleBufferDelegate下的captureOutput(_:didOutputSampleBuffer:fromConnection:)方法将它覆盖到实时预览图上。
+
+```swift
+//设置对焦模式需要在锁定后
+let focusMode:AVCaptureFocusMode = ...
+if currentCameraDevice.isFocusModeSupported(focusMode) {
+     ... // 锁定以进行配置
+     currentCameraDevice.focusMode = focusMode
+     ... // 解锁
+}
+
+//AutoFocus会让屏幕中心为清晰区，也可以通过预览图上点击手势改变这个区域。
+var pointInPreview = focusTapGR.locationInView(focusTapGR.view)
+var pointInCamera = previewLayer.captureDevicePointOfInterestForPoint(pointInPreview)
+...// 锁定，配置
+// 设置感兴趣的点
+currentCameraDevice.focusPointOfInterest = pointInCamera
+// 在设置的点上切换成自动对焦
+currentCameraDevice.focusMode = .AutoFocus
+...// 解锁
+
+//iOS8中可以通过选项移动镜片的位置
+... // 锁定，配置
+var lensPosition:Float = ... // 0.0 到 1.0的float
+currentCameraDevice.setFocusModeLockedWithLensPosition(lensPosition) {
+     (timestamp:CMTime) -> Void in
+     // timestamp 对应于应用了镜片位置的第一张图像缓存区
+}
+... // 解锁
+
+```
+
+### 曝光
+曝光档数范围在minExposureTargetBias和maxExposureTargetBias之间。0为默认没有补偿
+```swift
+var exposureBias:Float = ... // 在 minExposureTargetBias 和 maxExposureTargetBias 之间的值
+... // 锁定，配置
+currentDevice.setExposureTargetBias(exposureBias) { (time:CMTime) -> Void in
+}
+... // 解锁
+
+//设置ISO和曝光时间
+var activeFormat = currentDevice.activeFormat
+var duration:CTime = ... //在activeFormat.minExposureDuration 和 activeFormat.maxExposureDuration 之间的值，或用 AVCaptureExposureDurationCurrent 表示不变
+var iso:Float = ... // 在 activeFormat.minISO 和 activeFormat.maxISO 之间的值，或用 AVCaptureISOCurrent 表示不变
+... // 锁定，配置
+currentDevice.setExposureModeCustomWithDuration(duration, ISO: iso) { (time:CMTime) -> Void in
+}
+... // 解锁
+
+//检验曝光是否准确可以通过KVO观察AVCaptureDevice的exposureTargetOffset属性。
+```
+
+### 白平衡
+iOS8可以手动控制白平衡。可以通过开尔文所表示的温度来调节色温和色彩。典型色温值在2000-3000K（类似蜡烛或灯泡的暖光源）到8000K（纯净的蓝色天空）之间。色彩范围从最小的-150（偏绿）到150（偏品红）。
+```swift
+var incandescentLightCompensation = 3_000
+var tint = 0 // 不调节
+let temperatureAndTintValues = AVCaptureWhiteBalanceTemperatureAndTintValues(temperature: incandescentLightCompensation, tint: tint)
+var deviceGains = currentCameraDevice.deviceWhiteBalanceGainsForTemperatureAndTintValues(temperatureAndTintValues)
+... // 锁定，配置
+currentCameraDevice.setWhiteBalanceModeLockedWithDeviceWhiteBalanceGains(deviceGains) {
+     (timestamp:CMTime) -> Void in
+     }
+}
+... // 解锁
+```
 
 ## 操作图像
 ```objective-c
@@ -89,4 +272,5 @@ return retval;
 
 ## 元数据
 存储图像信息的标准格式是Exif（可交换图像文件格式）。通常会保存照相时间日期，快门速度和光圈，设备支持还会包括GPS坐标。可以使用CGImageSourceCopyPropertiesAtIndex方法访问Exif信息。
+
 
