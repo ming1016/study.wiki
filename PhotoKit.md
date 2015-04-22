@@ -1,0 +1,1 @@
+PhotoKit，它比 AssetsLibrary 表现更好
