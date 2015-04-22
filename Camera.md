@@ -210,6 +210,88 @@ currentCameraDevice.setWhiteBalanceModeLockedWithDeviceWhiteBalanceGains(deviceG
 ... // 解锁
 ```
 
+### 实时人脸检测
+使用AVCaptureMetadataOutput可以检测人脸和二维码。
+```swift
+var metadataOutput = AVCaptureMetadataOutput()
+metadataOutput.setMetadataObjectsDelegate(self, queue: self.sessionQueue)
+if session.canAddOutput(metadataOutput) {
+     session.addOutput(metadataOutput)
+}
+metadataOutput.metadataObjectTypes = [AVMetadataObjectTypeFace]
+
+func captureOutput(captureOutput: AVCaptureOutput!, didOutputMetadataObjects metadataObjects: [AnyObject]!, fromConnection connection: AVCaptureConnection!) {
+     for metadataObject in metadataObjects as [AVMetadataObject] {
+          if metadataObject.type == AVMetadataObjectTypeFace {
+               var transformedMetadataObject = previewLayer.transformedMetadataObjectForMetadataObject(metadataObject)
+          }
+     }
+}
+```
+
+### 捕捉静态图片
+捕捉高分辨率图像调用captureStillImageAsynchronouslyFromConnection(connection, completionHandler)。在视觉上反应图片捕捉何时开始以及何时结束可以使用KVO来观察AVCaptureStillImageOutput的isCapturingStillImage属性。
+```swift
+dispatch_async(sessionQueue) { () -> Void in
+
+     let connection = self.stillCameraOutput.connectionWithMediaType(AVMediaTypeVideo)
+
+     // 将视频的旋转与设备同步
+     connection.videoOrientation = AVCaptureVideoOrientation(rawValue: UIDevice.currentDevice().orientation.rawValue)!
+
+     self.stillCameraOutput.captureStillImageAsynchronouslyFromConnection(connection) {
+          (imageDataSampleBuffer, error) -> Void in
+
+          if error == nil {
+
+               // 如果使用 session .Photo 预设，或者在设备输出设置中明确进行了设置
+               // 我们就能获得已经压缩为JPEG的数据
+
+               let imageData = AVCaptureStillImageOutput.jpegStillImageNSDataRepresentation(imageDataSampleBuffer)
+
+               // 样本缓冲区也包含元数据，我们甚至可以按需修改它
+
+               let metadata:NSDictionary = CMCopyDictionaryOfAttachments(nil, imageDataSampleBuffer, CMAttachmentMode(kCMAttachmentMode_ShouldPropagate)).takeUnretainedValue()
+
+               if let image = UIImage(data: imageData) {
+                    // 保存图片，或者做些其他想做的事情
+                    ...
+               }
+          }
+          else {
+               NSLog("error while capturing still image: \(error)")
+          }
+     }
+}
+```
+
+### 分级捕捉
+通过设定-1，0，-1三个不同曝光档数用HDR算法合并成一张。
+```swift
+dispatch_async(sessionQueue) { () -> Void in
+     let connection = self.stillCameraOutput.connectionWithMediaType(AVMediaTypeVideo)
+     connection.videoOrientation = AVCaptureVideoOrientation(rawValue: UIDevice.currentDevice().orientation.rawValue)!
+
+     var settings = [-1.0, 0.0, 1.0].map {
+(bias:Float) -> AVCaptureAutoExposureBracketedStillImageSettings in
+
+          AVCaptureAutoExposureBracketedStillImageSettings.autoExposureSettingsWithExposureTargetBias(bias)
+     }
+
+     var counter = settings.count
+
+     self.stillCameraOutput.captureStillImageBracketAsynchronouslyFromConnection(connection, withSettingsArray: settings) {
+(sampleBuffer, settings, error) -> Void in
+
+          ...
+          // 保存 sampleBuffer(s)
+
+          // 当计数为0，捕捉完成
+          counter--
+     }
+}
+```
+
 ## 操作图像
 ```objective-c
 //将两个图片拼接，并在图片上加个区域强调
