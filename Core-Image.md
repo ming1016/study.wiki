@@ -2,7 +2,7 @@
 Core Image的插件架构允许编写自定义滤镜与系统滤镜集成来扩展功能。Core Image需要context对象来实现。
 
 ## 找可用滤镜
-向Core Image的kCICategoryBuiltIn类请求得到滤镜名
+向Core Image的kCICategoryBuiltIn类请求得到滤镜名。或者使用Quartz Composer里的Filter查看并且进行组合查看效果。这个范例也可以查看<https://github.com/objcio/issue-21-core-image-explorer>。官方提供的Core Image滤镜的完整列表<https://developer.apple.com/library/ios/documentation/GraphicsImaging/Reference/CoreImageFilterReference/index.html#//apple_ref/doc/uid/TP40004346>
 ```swift
 let filterNames = CIFilter.filterNamesInCategory(kCICategoryBuiltIn) as [String] //目前OS X有169个内置滤镜，iOS上有127个
 ```
@@ -47,4 +47,26 @@ vignetteFilter.setValue(monochromeFilter.outputImage, forKey: "inputImage")
 let outputImage = vignetteFilter.outputImage
 ```
 
-## 创建
+## 创建Input Image
+滤镜要求类型是CIImage
+```swift
+let inputImage = CIImage(image: uiImage)
+
+//有了CIImage就可以把它用作滤镜的inputImage了
+filter.setValue(inputImage, forKey:"inputImage")
+```
+
+## 滤镜处理生成Output Image
+```swift
+let ciContext = CIContext(options: nil)
+let cgImage = ciContext.createCGImage(filter.outputImage, fromRect: inputImage.extent())
+let uiImage = UIImage(CGImage: cgImage)
+```
+
+## 使用OpenGL解决性能问题
+```swift
+let eaglContext = EAGLContext(API: .OpenGLES2)
+let ciContext = CIContext(EAGLContext: context)
+ciContext.drawImage(filter.outputImage, inRect: outputBounds, fromRect: inputBounds)
+```
+
