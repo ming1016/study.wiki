@@ -115,16 +115,32 @@ void main()
 }
 ```
 
-# 调试Shader
+## 调试Shader
 使用gl_FragColor调试代码。GPUImage是个开源的资源有些很酷的shader，非常好的学习shader的方式，可以拿一个你觉得很有意思的shader对着源码一点点看下去。GPUImage还有一个shader设计器<https://github.com/BradLarson/GPUImage/tree/master/examples/Mac/ShaderDesigner> 的Mac应用，可以测试shader而不用准备OpenGL代码。
 
-# 性能调优
+## 性能调优
 简单的方法达到调优目的，可以用下载Imagination Technologies PowerVR SDK<http://community.imgtec.com/developers/powervr/>这个工具帮助分析shader
 * 消除条件逻辑：使用step()这样的函数
 * 减少依赖纹理的读取：如果希望从附近像素取样而不是计算Fragment shader相邻像素的偏差，最好在Vertex shader中计算然后把结果以varying的方式传入Fragment shader里。
 * 计算尽量简单：能够得到一个近似值就尽量用，不要用类似sin()，cos()，tan()的比较消耗的操作。
 * 尽可能的将计算放到Vertex上：如果计算在图片上会有相同的结果或线性变化最好这样做。因为Vertex shader对每个顶点运行一次，而Fragment shader会在每个像素上运行一次。
 * 移动设备使用合适的精度：在向量上使用低精度的值会变得更快。两个lowp vec4相加可以在一个时钟周期内完成，两个highp vec4相加则需要四个时钟周期。
+
+# 边界探测
+基于OpenCV库，不过这些步骤在GPUImage中都有完整的实现
+
+## Sobel边界探测
+这种操作在滤镜方面比机器视觉方面多。Sobel边界探测用于探测边界的出现位置，边界是由明变暗或者由暗变明的区域。在被处理的图片中一个像素的亮度反映了这个像素周围边界的强度。
+* 第一步，将彩色图片弄成灰阶图，这个过程就是将每个像素的红绿蓝部分合一代表亮度的值。如是果YUV而不是RGB格式的可以省略这步，因为YUV是将亮度信息和色度信息分开的。如果简化到只剩亮度的话一个像素周围的边界强度就可以由周围3*3个临近像素计算得到。这个计算涉及Convolution Matrix（卷积矩阵），每个像素都要与这个矩阵计算出一个数值，因为没有顺序要求所以可以采取并行运算。
+* Sobel的水平处理矩阵
+
+| :------------ |---------------:| -----:|
+| keysOfEntriesWithOptions:, concurrent | 16.65 | 425.24 |
+| getObjects:andKeys: | 30.33 | 798.49 |
+| keysOfEntriesWithOptions: | 30.59 | 856.93 |
+| enumerateKeysAndObjectsUsingBlock: | 36.33 | 882.93 |
+| NSFastEnumeration | 41.20 | 1043.42 |
+| NSEnumeration | 42.21 | 1113.08 |
 
 #资料
 
@@ -139,5 +155,6 @@ void main()
 * OpenGL 4 Shading Language Cookbook <http://www.amazon.com/OpenGL-Shading-Language-Cookbook-Second/dp/1782167021/ref=sr_1_2?s=books&ie=UTF8&qid=1422896457&sr=1-2&keywords=opengl+shading+language>
 * GPU Gems <http://http.developer.nvidia.com/GPUGems/gpugems_part01.html>
 * GPU Pro: Advanced Rendering Techniques <http://www.amazon.com/GPU-Pro-Advanced-Rendering-Techniques/dp/1568814720/ref=sr_1_4?s=books&ie=UTF8&qid=1422837427&sr=1-4&keywords=gpu+pro>
+
 
 
