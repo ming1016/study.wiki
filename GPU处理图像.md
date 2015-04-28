@@ -134,12 +134,110 @@ void main()
 * 第一步，将彩色图片弄成灰阶图，这个过程就是将每个像素的红绿蓝部分合一代表亮度的值。如是果YUV而不是RGB格式的可以省略这步，因为YUV是将亮度信息和色度信息分开的。如果简化到只剩亮度的话一个像素周围的边界强度就可以由周围3*3个临近像素计算得到。这个计算涉及Convolution Matrix（卷积矩阵），每个像素都要与这个矩阵计算出一个数值，因为没有顺序要求所以可以采取并行运算。
 * Sobel的水平处理矩阵
 
-| keysOfEntriesWithOptions:, concurrent | 16.65 | 425.24 |
-| getObjects:andKeys: | 30.33 | 798.49 |
-| keysOfEntriesWithOptions: | 30.59 | 856.93 |
-| enumerateKeysAndObjectsUsingBlock: | 36.33 | 882.93 |
-| NSFastEnumeration | 41.20 | 1043.42 |
-| NSEnumeration | 42.21 | 1113.08 |
+-1 0 +1
+-2 0 +2
+-1 0 +1
+
+* Sobel的垂直矩阵
+
+-1 -2 -1
+0 0 0
++1 +2 +1
+
+* 和Sobel类似的变体，Prewitt边界探测。这个变体会在横向竖向矩阵中用不同的矩阵，但是运作过程差不多。
+* OpenGL ES代码
+```swift
+
+precision mediump float;
+
+//varying的都是在Vertex shader上定义了
+varying vec2 textureCoordinate;
+varying vec2 leftTextureCoordinate;
+varying vec2 rightTextureCoordinate;
+
+varying vec2 topTextureCoordinate;
+varying vec2 topLeftTextureCoordinate;
+varying vec2 topRightTextureCoordinate;
+
+varying vec2 bottomTextureCoordinate;
+varying vec2 bottomLeftTextureCoordinate;
+varying vec2 bottomRightTextureCoordinate;
+
+uniform sampler2D inputImageTexture;
+
+void main()
+{
+     float bottomLeftIntensity = texture2D(inputImageTexture, bottomLeftTextureCoordinate).r;
+     float topRightIntensity = texture2D(inputImageTexture, topRightTextureCoordinate).r;
+     float topLeftIntensity = texture2D(inputImageTexture, topLeftTextureCoordinate).r;
+     float bottomRightIntensity = texture2D(inputImageTexture, bottomRightTextureCoordinate).r;
+     float leftIntensity = texture2D(inputImageTexture, leftTextureCoordinate).r;
+     float rightIntensity = texture2D(inputImageTexture, rightTextureCoordinate).r;
+     float bottomIntensity = texture2D(inputImageTexture, bottomTextureCoordinate).r;
+     float topIntensity = texture2D(inputImageTexture, topTextureCoordinate).r;
+
+     float h = -bottomLeftIntensity - 2.0 * leftIntensity - topLeftIntensity + bottomRightIntensity + 2.0 * rightIntensity + topRightIntensity;
+     float v = -topLeftIntensity - 2.0 * topIntensity - topRightIntensity + bottomLeftIntensity + 2.0 * bottomIntensity + bottomRightIntensity;
+     float mag = length(vec2(h, v)); //length()函数计算出水平和垂直矩阵转化后值的平方和的平方根的值，这个值会被拷贝进输出像素的红绿蓝通道中，这样就可以来代表边界的明显程度了。
+
+     gl_FragColor = vec4(vec3(mag), 1.0);
+}
+```
+
+## Canny边界探测
+Canny探测会比Sobel复杂些，这样做会得到一条物体边界的干净线条。
+
+探测过程：
+* 先用Sobel矩阵得到边界梯度的强度。这个和Sobel比就是最后一个计算有些不同
+```swift
+vec2 gradientDirection;
+gradientDirection.x = -bottomLeftIntensity - 2.0 * leftIntensity - topLeftIntensity + bottomRightIntensity + 2.0 * rightIntensity + topRightIntensity;
+gradientDirection.y = -topLeftIntensity - 2.0 * topIntensity - topRightIntensity + bottomLeftIntensity + 2.0 * bottomIntensity + bottomRightIntensity;
+
+float gradientMagnitude = length(gradientDirection);
+vec2 normalizedDirection = normalize(gradientDirection);
+normalizedDirection = sign(normalizedDirection) * floor(abs(normalizedDirection) + 0.617316); // Offset by 1-sin(pi/8) to set to 0 if near axis, 1 if away
+normalizedDirection = (normalizedDirection + 1.0) * 0.5; // Place -1.0 - 1.0 within 0 - 1.0
+
+gl_FragColor = vec4(gradientMagnitude, normalizedDirection.x, normalizedDirection.y, 1.0);
+```
+* 着色器步骤
+```swift
+precision mediump float;
+
+varying highp vec2 textureCoordinate;
+
+uniform sampler2D inputImageTexture;
+uniform highp float texelWidth; //要处理的图片中临近像素之间的距离。
+uniform highp float texelHeight; //同上
+uniform mediump float upperThreshold; //预期边界强度上下限
+uniform mediump float lowerThreshold; 
+
+void main()
+{
+     vec3 currentGradientAndDirection = texture2D(inputImageTexture, textureCoordinate).rgb;
+     vec2 gradientDirection = ((currentGradientAndDirection.gb * 2.0) - 1.0) * vec2(texelWidth, texelHeight);
+
+     float firstSampledGradientMagnitude = texture2D(inputImageTexture, textureCoordinate + gradientDirection).r;
+     float secondSampledGradientMagnitude = texture2D(inputImageTexture, textureCoordinate - gradientDirection).r;
+
+     float multiplier = step(firstSampledGradientMagnitude, currentGradientAndDirection.r);
+     multiplier = multiplier * step(secondSampledGradientMagnitude, currentGradientAndDirection.r);
+
+     float thresholdCompliance = smoothstep(lowerThreshold, upperThreshold, currentGradientAndDirection.r);
+     multiplier = multiplier * thresholdCompliance;
+
+     gl_FragColor = vec4(multiplier, multiplier, multiplier, 1.0);
+}
+```
+
+## Harris边角探测
+多步骤的方法来探测场景中的边角。
+* 先弄得只有亮度信息，再通过Sobel矩阵，普里维特矩阵或者其它相关的矩阵计算出一个像素X和Y方向的梯度值，计算的结果会将X梯度传入红色部分，Y梯度传入绿色部分，X与Y梯度的乘积传入蓝色部分。
+* 对计算的结果进行高斯模糊。将模糊后图中取出红绿蓝编码的值带到计算边角点可能性公式：
+
+R = Ix2 × Iy2 − Ixy × Ixy − k × (Ix2 + Iy2)2
+
 
 #资料
 
