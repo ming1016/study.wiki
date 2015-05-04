@@ -38,5 +38,95 @@ cv::Algorithm：很多算法的抽象基类。
 ## Objective-C++
 OpenCV的API在Objective-C++文件中使用，这里内存管理是需要注意的，ARC是无效的，所以assign需要在dealloc里将C++对象正确释放掉。更多的混用C++和Objective-C的细节参考[Matt Galloway](https://twitter.com/mattjgalloway)的教程：<http://www.raywenderlich.com/62989/introduction-c-ios-developers-part-1>
 
+## 人脸识别器范例
+范例源码：<https://github.com/objcio/issue-21-OpenCV-FaceRec>。范例是从iPhone摄像头获取视频流进行人脸的持续检测在屏幕上标出。用户点击一个脸孔会识别这个人，结果正确点“Correct”，错误要选择一个人名。人脸识别器
 
+### 视频拍摄
+OpenCV的highgui模块有个类CvVideoCamera，这个类把iPhone的摄像机抽象出来，通过一个代理(void)processImage:(cv::Mat&)image来获得视频流。实例可以这样设置：
+```objective-c
+CvVideoCamera *videoCamera = [[CvVideoCamera alloc] initWithParentView:view];
+videoCamera.defaultAVCaptureDevicePosition = AVCaptureDevicePositionFront;
+videoCamera.defaultAVCaptureSessionPreset = AVCaptureSessionPreset640x480;
+videoCamera.defaultAVCaptureVideoOrientation = AVCaptureVideoOrientationPortrait;
+videoCamera.defaultFPS = 30;
+videoCamera.grayscaleMode = NO;
+videoCamera.delegate = self;
+```
+
+### 人脸检测
+用优化过的Core Image提供的CIDetector类。
+```objective-c
+CIDetector *faceDetector = [CIDetector detectorOfType:CIDetectorTypeFace context:context options:@{CIDetectorAccuracy: CIDetectorAccuracyHigh}];
+
+NSArray *faces = [faceDetector featuresInImage:image]; //faces中保存着每个面孔的CIFaceFeature实例。这个实例里有这个面孔的位置和宽高，眼睛，嘴位置等
+```
+使用OpenCV提供的一套物体检测功能，经过训练能够检测任何需要的物体。这个库自带了可以直接用的检测参数，比如脸，眼睛，嘴，身体，上半身，下半身和笑脸等。这些检测器称为Haar特征检测器。关于训练和检测过程可以参考这个论文<http://www.multimedia-computing.de/mediawiki//images/5/52/MRL-TR-May02-revised-Dec02.pdf>
+```objective-c
+// 正面人脸检测器训练参数的文件路径
+NSString *faceCascadePath = [[NSBundle mainBundle] pathForResource:@"haarcascade_frontalface_alt2"
+ofType:@"xml"];
+
+const CFIndex CASCADE_NAME_LEN = 2048;
+char *CASCADE_NAME = (char *) malloc(CASCADE_NAME_LEN);
+CFStringGetFileSystemRepresentation( (CFStringRef)faceCascadePath, CASCADE_NAME, CASCADE_NAME_LEN);
+
+CascadeClassifier faceDetector; //这些参数可以在OpenCV包的data/haarcascades文件夹中找到
+faceDetector.load(CASCADE_NAME);
+
+//开始人脸检测
+cv::Mat img;
+vector<cv::Rect> faceRects;
+double scalingFactor = 1.1; //用不同的尺度遍历检测不同大小的人脸，scalingFactor决定每次遍历尺度会变大多少倍。
+int minNeighbors = 2; //拥有少于minNeighbors个符合条件的邻居像素人脸区域会被拒绝掉。
+int flags = 0; //1.x的遗留物，始终设置为0
+cv::Size minimumSize(30,30); //寻找的人脸区域大小的最小值
+//faceRects向量会包含对识别获得的所有人脸区域。识别的人脸图像可以通过cv::Mat的()运算符提取出，方式为：cv::Mat faceImg = img(aFaceRect)
+faceDetector.detectMultiScale(img, faceRects,
+     scalingFactor, minNeighbors, flags
+     cv::Size(30, 30) );
+```
+
+### 人脸识别
+OpenCV自带三个人脸识别算法：Eigenfaces，Fisherfaces和局部二值模式直方图（LBPH）。详细参考OpenCV的文档：<http://docs.opencv.org/modules/contrib/doc/facerec/facerec_tutorial.html#local-binary-patterns-histograms>
+
+下面的代码使用的是LBPH算法，它会根据用户输入自动更新，而不需要在每添加一个人或纠正一次出错的判断都要重新进行一次彻底的训练。
+
+使用Objective-C++先将其封装，封装中暴露以下函数
+```objectiv-c
++ (FJFaceRecognizer *)faceRecognizerWithFile:(NSString *)path;
+- (NSString *)predict:(UIImage*)img confidence:(double *)confidence;
+- (void)updateWithFace:(UIImage *)img name:(NSString *)name;
+
+//创建一个实例
++ (FJFaceRecognizer *)faceRecognizerWithFile:(NSString *)path {
+     FJFaceRecognizer *fr = [FJFaceRecognizer new];
+     fr->_faceClassifier = createLBPHFaceRecognizer();
+     fr->_faceClassifier->load(path.UTF8String);
+     return fr;
+}
+
+//预测
+- (NSString *)predict:(UIImage*)img confidence:(double *)confidence {
+     cv::Mat src = [img cvMatRepresentationGray]; // UIImage 转化为 cv::Mat
+     int label;
+     self->_faceClassifier->predict(src, label, *confidence);
+     return _labelsArray[label]; //_labelsArray是int和string对应关系数组
+}
+
+//通过用户的选择更新人脸识别器
+- (void)updateWithFace:(UIImage *)img name:(NSString *)name {
+     cv::Mat src = [img cvMatRepresentationGray];
+     NSInteger label = [_labelsArray indexOfObject:name];
+     if (label == NSNotFound) {
+          [_labelsArray addObject:name];
+          label = [_labelsArray indexOfObject:name];
+     }
+     vector<cv::Mat> images = vector<cv::Mat>();
+     images.push_back(src);
+     vector<int> labels = vector<int>();
+     labels.push_back((int)label);
+     self->_faceClassifier->update(images, labels);
+}
+```
+预测，反馈，更新循环，这就是监督式学习：<http://zh.wikipedia.org/wiki/%E7%9B%A3%E7%9D%A3%E5%BC%8F%E5%AD%B8%E7%BF%92>
 
