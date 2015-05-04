@@ -37,7 +37,7 @@
 * [[PhotoKit]] 照片库的管理，修改照片库，读取照片库内图片详细信息
 * [[Core Image]] 创建，组合滤镜
 * [[GPU处理图像]] Shader的入门
-
+* [[OpenCV]]
 
 ## iOS8
 
