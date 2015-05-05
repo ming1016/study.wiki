@@ -1,4 +1,4 @@
-# 线程
+# 线程 
 使用Instruments的CPU strategy view查看代码如何在多核CPU中执行。创建线程可以使用POSIX 线程API，或者NSThread（封装POSIX 线程API）。下面是并发4个线程在一百万个数字中找最小值和最大值的pthread例子：
 ```objective-c
 #import <pthread.h>
@@ -119,6 +119,13 @@ for (NSUInteger i = 0; i < threadCount; i++) {
 ```
 
 # Grand Central Dispatch
+GCD中的FIFO队列称为dispatch queue，用来保证先进来的任务先得到执行。
+
+dispatch queue分三种
+* Serial：又叫private dispatch queues，同时只执行一个任务。Serial queue常用于同步访问特定的资源或数据。当你创建多个Serial queue时，虽然各自是同步，但serial queue之间是并发执行。
+* Concurrent：又叫global dispatch queue，可以并发的执行多个任务，但执行完成顺序是随机的。
+* Main dispatch queue：全局可用的serial queue，在应用程序主线程上执行任务。
+
 ## GCD概要
 * 和operation queue一样都是基于队列的并发编程API，他们通过集中管理大家协同使用的线程池。
 * 公开的5个不同队列：运行在主线程中的main queue，3个不同优先级的后台队列（High Priority Queue，Default Priority Queue，Low Priority Queue），以及一个优先级更低的后台队列Background Priority Queue（用于I/O）
@@ -137,6 +144,31 @@ for (NSUInteger i = 0; i < threadCount; i++) {
      return color;
 }
 ```
+
+## dispatch_async（较常用）
+可以避免界面会被一些耗时的操作卡死，比如读取网络数据，大数据IO，还有大量数据的数据库读写，这时需要在另一个线程中处理，然后通知主线程更新界面，GCD使用起来比NSThread和NSOperation方法要简单方便。
+```objective-c
+//代码框架
+dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+     // 耗时的操作
+     dispatch_async(dispatch_get_main_queue(), ^{
+          // 更新界面
+     });
+});
+
+//下载图片的示例
+dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+     NSURL * url = [NSURL URLWithString:@"http://avatar.csdn.net/2/C/D/1_totogo2010.jpg"];
+     NSData * data = [[NSData alloc]initWithContentsOfURL:url];
+     UIImage *image = [[UIImage alloc]initWithData:data];
+     if (data != nil) {
+          dispatch_async(dispatch_get_main_queue(), ^{
+               self.imageView.image = image;
+          });
+     }
+});
+```
+
 
 ## dispatch_after延后执行
 ```objective-c
@@ -587,8 +619,46 @@ dispatch_resume(self.source);
 * 原子操作： libkern/OSAtomic.h里可以查看那些函数，用于底层多线程编程。
 
 
-# Operation Queues
-* Operation Queue是在GCD上实现了一些方便的功能。
+# Cocoa NSOperation
+使用NSOperation的两种方式。一种用定义好的两个子类NSInvocationOperation和NSBlockOperation，另一个是继承NSOperation。
+
+NSOperation是设计用来扩展的，只需继承重写NSOperation的一个方法main，然后把NSOperation子类的对象放入NSOperationQueue队列中，该队列就会启动并开始处理它。
+
+NSInvocationOperation例子
+```objective-c
+#import "ViewController.h"
+#define kURL @"http://avatar.csdn.net/2/C/D/1_totogo2010.jpg"
+
+@interface ViewController ()
+@end
+
+@implementation ViewController
+- (void)viewDidLoad
+{
+     [super viewDidLoad];
+     NSInvocationOperation *operation = [[NSInvocationOperation alloc]initWithTarget:self
+          selector:@selector(downloadImage:)
+          object:kURL];
+
+     NSOperationQueue *queue = [[NSOperationQueue alloc]init];
+     [queue addOperation:operation]; //放进去就开始了
+     // Do any additional setup after loading the view, typically from a nib.
+}
+
+-(void)downloadImage:(NSString *)url{
+     NSLog(@"url:%@", url);
+     NSURL *nsUrl = [NSURL URLWithString:url];
+     NSData *data = [[NSData alloc]initWithContentsOfURL:nsUrl];
+     UIImage * image = [[UIImage alloc]initWithData:data];
+     [self performSelectorOnMainThread:@selector(updateUI:) withObject:image waitUntilDone:YES];
+}
+-(void)updateUI:(UIImage*) image{
+     self.imageView.image = image;
+}
+```
+
+
+* Operation Queue是在GCD上实现了一些方便的功能。优点是不需要关心线程管理，数据同步。Cocoa operation相关的类是NSOperation，NSOperationQueue。
 * NSOperationQueue有主队列和自定义队列两种类型队列。主队列在主线程上运行，自定义队列在后台。
 * 重写main方法自定义自己的operations。较简单，不需要管理isExecuting和isFinished，main返回时operation就结束了。
 ```objective-c
@@ -643,6 +713,199 @@ YourOperation *operation = [[YourOperation alloc] init];
 [intermediateOperation addDependency:operation2];
 [finishedOperation addDependency:intermediateOperation];
 ```
+
+# NSThread
+NSThread抽象度最高，也是Apple所推荐的。缺点是需要自己管理线程的生命周期，线程同步。线程同步对数据加锁会有一定系统开销。NSThread实现的技术有三种
+* Cocoa threads
+* POSIX threads
+* Multiprocessing Services
+
+## 创建方式
+```objective-c
+- (id)initWithTarget:(id)target selector:(SEL)selector object:(id)argument //实例方法
++ (void)detachNewThreadSelector:(SEL)aSelector toTarget:(id)aTarget withObject:(id)anArgument //类方法
+
+//直接创建线程并且运行
+1、[NSThread detachNewThreadSelector:@selector(doSomething:) toTarget:self withObject:nil];
+//先创建线程对象，再运行线程操作，运行前可以设置线程优先级等线程信息。
+2、NSThread* myThread = [[NSThread alloc] initWithTarget:self
+selector:@selector(doSomething:)
+object:nil];
+[myThread start];
+//不显式创建线程的方法，使用NSObject的类方法创建一个线程
+3、[Obj performSelectorInBackground:@selector(doSomething) withObject:nil];
+```
+
+示例
+```objective-c
+#import "ViewController.h"
+#define kURL @"http://avatar.csdn.net/2/C/D/1_totogo2010.jpg"
+@interface ViewController ()
+@end
+
+@implementation ViewController
+-(void)downloadImage:(NSString *) url{
+     NSData *data = [[NSData alloc] initWithContentsOfURL:[NSURL URLWithString:url]];
+     UIImage *image = [[UIImage alloc]initWithData:data];
+     if(image == nil){
+
+     }else{
+          //更新主线程外的数据使用performSelector:onThread:withObject:waitUntilDone:
+          [self performSelectorOnMainThread:@selector(updateUI:) withObject:image waitUntilDone:YES];
+     }
+}
+
+-(void)updateUI:(UIImage*) image{
+     self.imageView.image = image;
+}
+
+- (void)viewDidLoad
+{
+     [super viewDidLoad];
+
+// [NSThread detachNewThreadSelector:@selector(downloadImage:) toTarget:self withObject:kURL];
+     NSThread *thread = [[NSThread alloc]initWithTarget:self selector:@selector(downloadImage:) object:kURL];
+     [thread start];
+}
+
+@end
+```
+## NSThread的线程同步，使用NSLock
+卖票的例子
+```objective-c
+#import <UIKit/UIKit.h>
+@class ViewController;
+@interface AppDelegate : UIResponder <UIApplicationDelegate>
+{
+     int tickets;
+     int count;
+     NSThread* ticketsThreadone;
+     NSThread* ticketsThreadtwo;
+     NSCondition* ticketsCondition;
+     NSLock *theLock;
+}
+@property (strong, nonatomic) UIWindow *window;
+@property (strong, nonatomic) ViewController *viewController;
+@end
+
+- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
+{
+     tickets = 100;
+     count = 0;
+     theLock = [[NSLock alloc] init];
+     // 锁对象
+     ticketsCondition = [[NSCondition alloc] init];
+     ticketsThreadone = [[NSThread alloc] initWithTarget:self selector:@selector(run) object:nil];
+     [ticketsThreadone setName:@"Thread-1"];
+     [ticketsThreadone start];
+    
+     ticketsThreadtwo = [[NSThread alloc] initWithTarget:self selector:@selector(run) object:nil];
+     [ticketsThreadtwo setName:@"Thread-2"];
+     [ticketsThreadtwo start];
+
+     self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+     // Override point for customization after application launch.
+     self.viewController = [[ViewController alloc] initWithNibName:@"ViewController" bundle:nil];
+     self.window.rootViewController = self.viewController;
+     [self.window makeKeyAndVisible];
+     return YES;
+}
+
+- (void)run{
+     while (TRUE) {
+          // 上锁
+          // [ticketsCondition lock];
+          [theLock lock];
+          if(tickets >= 0){
+               [NSThread sleepForTimeInterval:0.09];
+               count = 100 - tickets;
+               NSLog(@"当前票数是:%d,售出:%d,线程名:%@",tickets,count,[[NSThread currentThread] name]);
+               tickets--;
+          }else{
+               break;
+          }
+          [theLock unlock];
+          // [ticketsCondition unlock];
+     }
+}
+```
+没有线程同步lock,卖票数可能会是-1.加上能够保证数据的正确。
+
+## NSThread线程的顺序执行同步
+可以通过[NSCondition signal]的方式发送信号，在一个线程唤醒另一个线程等待
+```objective-c
+#import "AppDelegate.h"
+#import "ViewController.h"
+@implementation AppDelegate
+
+- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
+{
+     tickets = 100;
+     count = 0;
+     theLock = [[NSLock alloc] init];
+     // 锁对象
+     ticketsCondition = [[NSCondition alloc] init];
+     ticketsThreadone = [[NSThread alloc] initWithTarget:self selector:@selector(run) object:nil];
+     [ticketsThreadone setName:@"Thread-1"];
+     [ticketsThreadone start];
+
+     ticketsThreadtwo = [[NSThread alloc] initWithTarget:self selector:@selector(run) object:nil];
+     [ticketsThreadtwo setName:@"Thread-2"];
+     [ticketsThreadtwo start];
+
+     NSThread *ticketsThreadthree = [[NSThread alloc] initWithTarget:self selector:@selector(run3) object:nil];
+     [ticketsThreadthree setName:@"Thread-3"];
+     [ticketsThreadthree start];
+     self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+     // Override point for customization after application launch.
+     self.viewController = [[ViewController alloc] initWithNibName:@"ViewController" bundle:nil];
+     self.window.rootViewController = self.viewController;
+     [self.window makeKeyAndVisible];
+     return YES;
+}
+
+-(void)run3{
+     while (YES) {
+          [ticketsCondition lock];
+          [NSThread sleepForTimeInterval:3];
+          [ticketsCondition signal];
+          [ticketsCondition unlock];
+     }
+}
+
+- (void)run{
+     while (TRUE) {
+          // 上锁
+          [ticketsCondition lock];
+          [ticketsCondition wait];
+          [theLock lock];
+          if(tickets >= 0){
+               [NSThread sleepForTimeInterval:0.09];
+               count = 100 - tickets;
+               NSLog(@"当前票数是:%d,售出:%d,线程名:%@",tickets,count,[[NSThread currentThread] name]);
+               tickets--;
+          }else{
+               break;
+          }
+          [theLock unlock];
+          [ticketsCondition unlock];
+     }
+}
+```
+wait是等待，假啊一个线程3去唤醒其它两个线程锁中的wait
+
+## 其它同步
+可以使用@synchronized来简化NSLock使用，这样就不必显示编写创建NSLock加锁并解锁相关代码。
+```objective-c
+- (void)doSomeThing:(id)anObj
+{
+     @synchronized(anObj)
+     {
+          // Everything between the braces is protected by the @synchronized directive.
+     }
+}
+```
+还有些其它的锁对象，比如循环锁NSRecursiveLock，条件锁NSConditionLock，分布式锁NSDistributedLock等，可查阅官方文档。
 
 # Run Loops
 * Run loop比GCD和操作队列要容易，不必处理并发中复杂情况就能异步执行。
