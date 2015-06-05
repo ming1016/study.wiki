@@ -9,6 +9,8 @@
 * [[Objc Runtime]] 深入学习类，对象，Method，消息，Protocol，Category和Block的底层结构和运行时操作函数，还包含了优雅的使用Method Swizzling对用户行为进行追踪的Runtime实际使用案例
 * [[Block]] block的创建，不带参数的block，block闭包，修改非局部变量，block作为函数参数，定义block类型，block的风险以及解决方法
 * [[iOS Background Tasks]] Background Fetch，Remote Notification和NSURLSession的backgroundSessionConfiguration这三个方法使得iOS程序在关闭或者崩溃状态下能够在后台持续进行一些任务，比如更新程序界面快照，下载文件等
+* [[iOS设计模式]]
+* [[iOS性能优化]]
 
 ### 文字
 * [[iOS字符串]] 如何使用正则表达式解析，NSScanner扫描，设置和使用CoreParse解析器来解析处理自定义符号等内容
@@ -32,12 +34,13 @@
 ### 存储
 * [[Core Data]] 包含了如何让UITableView，UICollectionView和CoreData完美结合进行增删改操作，如何导入大量数据，如何利用NSEntityMigrationPolicy进行跨多版本的数据迁移和最后如何进行性能测试，如何并行处理
 
-### 图像处理
+### 图像视频处理
 * [[Camera]] 相机原理，获取图像
 * [[PhotoKit]] 照片库的管理，修改照片库，读取照片库内图片详细信息
 * [[Core Image]] 创建，组合滤镜
 * [[GPU处理图像]] Shader的入门
 * [[OpenCV]]
+* [[iOS视频]]
 
 ## iOS8
 
