@@ -50,6 +50,10 @@
 # 调试
 * [[Xcode调试之LLDB]]
 
+# Xcode
+* [[Xcode command line tools]]
+
+
 # 开源项目分析
 * [[“RSSRead已阅”技术分析]]
 
