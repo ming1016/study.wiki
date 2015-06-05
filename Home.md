@@ -11,7 +11,7 @@
 * [[iOS Background Tasks]] Background Fetch，Remote Notification和NSURLSession的backgroundSessionConfiguration这三个方法使得iOS程序在关闭或者崩溃状态下能够在后台持续进行一些任务，比如更新程序界面快照，下载文件等
 * [[iOS设计模式]]
 * [[iOS性能优化]]
-* [[iOS书籍]]
+* [[iOS书籍推荐]]
 
 ### 文字
 * [[iOS字符串]] 如何使用正则表达式解析，NSScanner扫描，设置和使用CoreParse解析器来解析处理自定义符号等内容
