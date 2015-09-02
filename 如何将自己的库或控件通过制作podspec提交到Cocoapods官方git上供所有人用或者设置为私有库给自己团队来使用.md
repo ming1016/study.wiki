@@ -11,7 +11,7 @@ pod spec create podname
 使用时
 
 ```shell
-pod ‘podname', :podspec => 'https://didi.com/pod/podname.podspec'
+pod ‘podname', :podspec => 'https://www.starming.com/pod/podname.podspec'
 ```
 
 这个podspec文件可以pull request到CocoaPods官方的Specs里<https://github.com/CocoaPods/Specs> 作为第三方库给其他人用，或者fork镜像到本地服务器一份提交到里面做为团队用。也可以只在本地用可以把这个文件提交到~/.cocoapods/repo/master/Specs下面，创建一个目录将文件cp到里面，类似这样的目录结构~/.cocoapods/repo/master/Specs/SMPagerTab/1.0/SMPagerTab.podspec
