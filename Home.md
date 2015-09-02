@@ -47,13 +47,12 @@
 
 # 第三方库
 * [[Cocoapods]] 更新步骤
-
+* [[如何将自己的库或控件通过制作podspec提交到Cocoapods官方git上供所有人用或者设置为私有库给自己团队来使用]]
 # 调试
 * [[Xcode调试之LLDB]]
 
 # Xcode
 * [[Xcode command line tools]]
-
 
 # 开源项目分析
 * [[“RSSRead已阅”技术分析]]
