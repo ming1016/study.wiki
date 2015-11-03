@@ -117,15 +117,16 @@ NSDictionary *metrics = NSDictionaryOfVariableBindings(left, top, width, height)
 * 字符串中顺序是按照从顶到底，从左到右
 * 视图间隔以数字常量出现，例如-10-。
 * |表示父视图
-* 圆括号将
 
 # 使用Auto Layout时需要注意的点
 * 注意禁用Autoresizing Masks。对于每个需要使用Auto Layout的视图需要调用setTranslatesAutoresizingMaskIntoConstraints:NO
 * VFL语句里不能包含空格和>，<这样的约束
 * 布局原理是由外向里布局，最先屏幕尺寸，再一层一层往里决定各个元素大小。
+* 删除视图时直接使用removeConstraint和removeConstraints时需要注意这样删除是没法删除视图不支持的约束导致view中还包含着那个约束（使用第三方库时需要特别注意下）。解决这个的办法就是添加约束时用一个局部变量保存下，删除时进行比较删掉和先前那个，还有个办法就是设置标记，constraint.identifier = @“What you want to call”。
 
 # 布局约束规则
 表达布局约束的规则可以使用一些简单的数学术语，如下表
+
 | 类型 | 描述 | 值 |
 | :------------ |:---------------| :-----|
 | 属性 | 视图位置 | NSLayoutAttributeLeft, NSLayoutAttributeRight, NSLayoutAttributeTop, NSLayoutAttributeBottom |
@@ -152,6 +153,9 @@ enum {
 typedef float UILayoutPriority;
 ```
 
+# IntrinsicContentSize / Compression Resistance Priority / Hugging Priority
+具有instrinsic content size的控件，比如UILabel，UIButton，选择控件，进度条和分段等等，可以自己计算自己的大小，比如label设置text和font后大小是可以计算得到的。这时可以通过设置Hugging priority让这些控件不要大于某个设定的值,默认优先级为250。设置Content Compression Resistance就是让控件不要小于某个设定的值，默认优先级为750。加这些值可以当作是加了个额外的约束值来约束宽。
+
 # 布局过程
 updateConstraints -> layoutSubViews -> drawRect
 
@@ -168,10 +172,23 @@ Auto Layout以下几种情况会出错
 * Unsatisfiable Layouts：约束冲突，同一时刻约束没法同时满足。系统发现时会先检测那些冲突的约束，然后会一直拆掉冲突的约束再检查布局直到找到合适的布局，最后日志会将冲突的约束和拆掉的约束打印在控制台上。
 * Ambiguous Layouts：约束有缺失，比如说位置或者大小没有全指定到。还有种情况就是两个冲突的约束的权重是一样的就会崩。
 * Logical Errors：布局中的逻辑错误。
+* 不含视图项的约束不合法，每个约束至少需要引用一个视图，不然会崩。在删除视图时一定要注意。
 ## Debugger
 * po [[UIWindow keyWindow] _autolayoutTrace]
 ## 参考
 参考官方文档：<https://developer.apple.com/library/ios/documentation/UserExperience/Conceptual/AutolayoutPG/TypesofErrors.html>
+
+# 容易出问题的Bug Case
+* 无共同父视图的视图之间相互添加约束会有问题。
+* 调用了setNeedsLayout后不能通过frame改变视图和控件
+* 为了让在设置了setTranslatesAutoresizingMaskIntoConstraints:NO视图里更改的frame立刻生效而执行了没有标记立刻刷新的layoutIfNeeded的方式是不可取的。
+
+# 实践中碰到的非必现低配置机器崩溃bug分析
+## 案例一
+一个视图缺少高宽约束，在设置完了约束后执行layoutIfNeeded，然后设置宽高，这种情况在低配机器上可能会出现崩问题。原因在于layoutIfNeeded需要有标记才会立刻调用layoutSubview得到宽高，不然是不会马上调用的。页面第一次显示是会自动标记上需要刷新这个标记的，所以第一次看显示都是看不出问题的，但页面再次调用layoutIfNeeded时是不会立刻执行layoutSubview的（但之前加上setNeedsLayout就会立刻执行），这时改变的宽高值会在上文生命周期中提到的Auto Layout Cycle中的Engine里的Deferred Layout Pass里执行layoutSubview，手动设置的layoutIfNeeded也会执行一遍layoutSubview，但是这个如果发生在Deferred Layout Pass之后就会出现崩的问题，因为当视图设置为setTranslatesAutoresizingMaskIntoConstraints:NO时会严格按照约束->Engine->显示这种流程，如在Deferred Layout Pass之前设置好是没有问题的，之后强制执行LayoutSubview会产生一个权重和先前一样的约束在类似动画block里更新布局让Engine执行导致Ambiguous Layouts这种权重相同冲突崩溃的情况发生。
+
+## 案例二
+将多个有相互约束关系视图removeFromSuperView后更新布局在低配机器上出现崩的问题。这个原因主要是根据不含视图项的约束不合法这个原则来的，同时会抛出野指针的错误。在内存吃紧机器上，当应用占内存较多系统会抓住任何可以释放heap区内存的机会视图被移除后会立刻被清空，这时约束如果还没有被释就满足不含视图项的约束会崩的情况了。
 
 # 推荐Auto Layout第三方库
 ## Masonry
@@ -246,10 +263,6 @@ Stack View提供了更加简便的自动布局方法比如Alignment的Fill，Lea
 ```objective-c
 NSLayoutConstraint *constraint = [view1.leadingAnchor constraintEqualToAnchor:view2.topAnchor];
 ```
-
-# 容易出问题的Bug Case
-* 无共同父视图的视图之间相互添加约束会有问题。
-* 调用了setNeedsLayout后不能通过frame改变视图和控件
 
 # 参考
 ## 官方文档
