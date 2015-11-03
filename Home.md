@@ -21,8 +21,9 @@
 ### UIKit
 * [[UIView]] 自定义交互
 * [[UICollectionView]] 如何自定义布局
-* [[Auto Layout]] [[深入剖析Auto Layout，分析iOS各版本新增特性]]
+* [[Auto Layout]]
 * [[Masonry]] AutoLayout框架Masonry使用心得
+* [[深入剖析Auto Layout，分析iOS各版本新增特性]]
 
 ### 动画
 * [[Core Animation]] 基本动画，多步动画，沿路径动画，时间函数，动画组
