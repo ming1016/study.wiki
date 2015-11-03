@@ -273,8 +273,11 @@ NSLayoutConstraint *constraint = [view1.leadingAnchor constraintEqualToAnchor:vi
 
 ## WWDC视频
 * WWDC 2012: Introduction to Auto Layout for iOS and OS X <https://developer.apple.com/videos/wwdc/2012/?id=202>
+* WWDC 2012: Introducing Collection Views <https://developer.apple.com/videos/play/wwdc2012-205/>
+* WWDC 2012: Advanced Collection Views and Building Custom Layouts <https://developer.apple.com/videos/play/wwdc2012-219>
 * WWDC 2012: Best Practices for Mastering Auto Layout <https://developer.apple.com/videos/wwdc/2012/?id=228>
 * WWDC 2012: Auto Layout by Example <https://developer.apple.com/videos/wwdc/2012/?id=232>
+* WWDC 2013: Interface Builder Core Concepts <https://developer.apple.com/videos/play/wwdc2013-405>
 * WWDC 2013: Taking Control of Auto Layout in Xcode 5 <https://developer.apple.com/videos/wwdc/2013/?id=406>
 * WWDC 2015: Mysteries of Auto Layout, Part 1 内容包含了Auto Layout更高封装stack view的介绍 <https://developer.apple.com/videos/play/wwdc2015-218/>
 * WWDC 2015: Mysteries of Auto Layout, Part 2 包含Auto Layout生命周期和调试Auto Layout的一些方法介绍<https://developer.apple.com/videos/play/wwdc2015-219/>
