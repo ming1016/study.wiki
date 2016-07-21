@@ -29,6 +29,7 @@
 * [[Auto Layout]]
 * [[Masonry]] AutoLayout框架Masonry使用心得
 * [[深入剖析Auto Layout，分析iOS各版本新增特性]]
+* [[制作一个类似苹果VFL(Visual Format Language)的格式化语言来描述类似UIStackView那种布局思路，并解析生成页面]]
 
 ### 动画
 * [[Core Animation]] 基本动画，多步动画，沿路径动画，时间函数，动画组
