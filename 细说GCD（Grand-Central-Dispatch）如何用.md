@@ -40,7 +40,7 @@ dispatch_async(..., ^(block))
 # 队列（dispatch queue）
 * Serial：又叫private dispatch queues，同时只执行一个任务。Serial queue常用于同步访问特定的资源或数据。当你创建多个Serial queue时，虽然各自是同步，但serial queue之间是并发执行。
 * Main dispatch queue：全局可用的serial queue，在应用程序主线程上执行任务。
-* Concurrent：又叫global dispatch queue，可以并发的执行多个任务，但执行完成顺序是随机的。系统提供四个全局并发队列，这四个队列有这对应的优先级，用户是不能够创建全局队列的，只能获取。
+* Concurrent：又叫global dispatch queue，可以并发的执行多个任务，但执行完成顺序是随机的。系统提供四个全局并发队列，这四个队列有着对应的优先级，用户是不能够创建全局队列的，只能获取。
 
 ```objective-c
 dipatch_queue_t queue;
