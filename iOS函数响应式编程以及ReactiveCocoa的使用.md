@@ -95,7 +95,7 @@ RAC(self.textField, textColor) = [validEmailSignal map: ^id (id value){
 比较好的一个完整的RAC实践的例子：<https://github.com/ashfurrow/FunctionalReactivePixels>
 
 ### 网络请求生成对应model
-```Objective-c 
+```Objective-c
 + (RACSignal *)importPhotos{
     RACReplaySubject * subject = [RACReplaySubject subject];
     NSURLRequest * request = [self popularURLRequest];
@@ -204,7 +204,7 @@ RAC(self, photosArray) = [[[[FRPPhotoImporter importPhotos]
 
     return [[[[[[NSURLConnection rac_sendAsynchronousRequest:request]
                 reduceEach:^id(NSURLResponse *response , NSData *data){
-                	//注意：我们可以用下面的reduceEach:替代使用RACTuple的第一个map:，以便提供编译时检查。
+                    //注意：我们可以用下面的reduceEach:替代使用RACTuple的第一个map:，以便提供编译时检查。
                     return data;
                 }]
                 deliverOn:[RACScheduler mainThreadScheduler]]
@@ -218,7 +218,7 @@ RAC(self, photosArray) = [[[[FRPPhotoImporter importPhotos]
                             return model;
                         }] array];
                 }] publish] autoconnect];
-	//信号链条最末端的信号操作publish. publish返回一个RACMulitcastConnection,当信号连接上时，他将订阅该接收信号。autoconnect为我们做的是：当它返回的信号被订阅，连接到 该(订阅背后的)信号（underly signal）。
+    //信号链条最末端的信号操作publish. publish返回一个RACMulitcastConnection,当信号连接上时，他将订阅该接收信号。autoconnect为我们做的是：当它返回的信号被订阅，连接到 该(订阅背后的)信号（underly signal）。
 }
 ```
 
@@ -227,7 +227,7 @@ RAC(self, photosArray) = [[[[FRPPhotoImporter importPhotos]
 [[[self.signInButton rac_signalForControlEvents:UIControlEventTouchUpInside] flattenMap:^RACStream *(id value) {
     return [self signInSignal];
 }] subscribeNext:^(id x) {
-	//x
+    //x
     NSLog(@"Sign in result: %@", x);
 }];
 ```
@@ -289,36 +289,36 @@ RAC(self, photosArray) = [[[[FRPPhotoImporter importPhotos]
  } error:^(NSError *error) {
      NSLog(@"An error occurred: %@", error);
  }];
- - (RACSignal *)signalForSearchWithText:(NSString *)text { 
-    // 1 - define the errors 
-    NSError *noAccountsError = [NSError errorWithDomain:RWTwitterInstantDomain 
-                                                   code:RWTwitterInstantErrorNoTwitterAccounts 
-                                               userInfo:nil]; 
-    NSError *invalidResponseError = [NSError errorWithDomain:RWTwitterInstantDomain 
-                                                        code:RWTwitterInstantErrorInvalidResponse 
-                                                        userInfo:nil]; 
-    @weakify(self) 
-    return [RACSignal createSignal:^RACDisposable *(id subscriber) { 
-        @strongify(self); 
-        SLRequest *request = [self requestforTwitterSearchWithText:text]; 
-        NSArray *twitterAccounts = [self.accountStore accountsWithAccountType:self.twitterAccountType];         if (twitterAccounts.count == 0) { 
-            [subscriber sendError:noAccountsError]; 
-        } else { 
-            [request setAccount:[twitterAccounts lastObject]]; 
-        [request performRequestWithHandler: ^(NSData *responseData, 
-                NSHTTPURLResponse *urlResponse, NSError *error) { 
-            if (urlResponse.statusCode == 200) { 
-                NSDictionary *timelineData = [NSJSONSerialization JSONObjectWithData:responseData 
-                                                options:NSJSONReadingAllowFragments 
-                                                  error:nil]; 
-                [subscriber sendNext:timelineData]; 
-                [subscriber sendCompleted]; 
-            } else { 
-                [subscriber sendError:invalidResponseError]; 
-            } 
-        }]; 
-    } 
-    return nil; 
+ - (RACSignal *)signalForSearchWithText:(NSString *)text {
+    // 1 - define the errors
+    NSError *noAccountsError = [NSError errorWithDomain:RWTwitterInstantDomain
+                                                   code:RWTwitterInstantErrorNoTwitterAccounts
+                                               userInfo:nil];
+    NSError *invalidResponseError = [NSError errorWithDomain:RWTwitterInstantDomain
+                                                        code:RWTwitterInstantErrorInvalidResponse
+                                                        userInfo:nil];
+    @weakify(self)
+    return [RACSignal createSignal:^RACDisposable *(id subscriber) {
+        @strongify(self);
+        SLRequest *request = [self requestforTwitterSearchWithText:text];
+        NSArray *twitterAccounts = [self.accountStore accountsWithAccountType:self.twitterAccountType];         if (twitterAccounts.count == 0) {
+            [subscriber sendError:noAccountsError];
+        } else {
+            [request setAccount:[twitterAccounts lastObject]];
+        [request performRequestWithHandler: ^(NSData *responseData,
+                NSHTTPURLResponse *urlResponse, NSError *error) {
+            if (urlResponse.statusCode == 200) {
+                NSDictionary *timelineData = [NSJSONSerialization JSONObjectWithData:responseData
+                                                options:NSJSONReadingAllowFragments
+                                                  error:nil];
+                [subscriber sendNext:timelineData];
+                [subscriber sendCompleted];
+            } else {
+                [subscriber sendError:invalidResponseError];
+            }
+        }];
+    }
+    return nil;
     }];
 }
 ```
@@ -351,7 +351,7 @@ cell.twitterAvatarView.image = nil;
 ### 观察viewModel里的tableView的数据键值和全部读取键值，只要有一个有新值就会调用
 ```Objective-c
 @weakify(self);
-[[[RACSignal merge: @[RACObserve(self.viewModel,  tweets), 
+[[[RACSignal merge: @[RACObserve(self.viewModel,  tweets),
                      RACObserve(self.viewModel,  allTweetsLoaded)]]
     bufferWithTime: 0 onScheduler: [RACScheduler mainThreadScheduler]]
     subscribeNext: ^(id value) {
@@ -373,85 +373,85 @@ cell.twitterAvatarView.image = nil;
 ### 使用RACCommand来实现按钮的状态根据输入邮箱判断邮箱是否非法还有提交到服务器后出错处理等
 Demo的github地址：<https://github.com/olegam/RACCommandExample>
 ```Objective-c
-- (void)bindWithViewModel {     
-  RAC(self.viewModel, email) =self.emailTextField.rac_textSignal;   
-  self.subscribeButton.rac_command = self.viewModel.subscribeCommand;     
-  RAC(self.statusLabel, text) =RACObserve(self.viewModel, statusMessage);   
+- (void)bindWithViewModel {
+  RAC(self.viewModel, email) =self.emailTextField.rac_textSignal;
+  self.subscribeButton.rac_command = self.viewModel.subscribeCommand;
+  RAC(self.statusLabel, text) =RACObserve(self.viewModel, statusMessage);
 }
 
-@interface SubscribeViewModel :NSObject    
-  @property(nonatomic, strong)RACCommand *subscribeCommand;  // writeto this property  
-  @property(nonatomic, strong) NSString *email;  // read from this property  
-  @property(nonatomic, strong) NSString *statusMessage;    
-@end  
+@interface SubscribeViewModel :NSObject
+  @property(nonatomic, strong)RACCommand *subscribeCommand;  // writeto this property
+  @property(nonatomic, strong) NSString *email;  // read from this property
+  @property(nonatomic, strong) NSString *statusMessage;
+@end
 
-#import "SubscribeViewModel.h"  
-#import "AFHTTPRequestOperationManager+RACSupport.h"  
-#import"NSString+EmailAdditions.h"  
-   
-static NSString *const kSubscribeURL =@"http://reactivetest.apiary.io/subscribers";  
-   
-@interface SubscribeViewModel ()  
-@property(nonatomic, strong) RACSignal*emailValidSignal;  
-@end  
-   
-@implementation SubscribeViewModel  
-   
-- (id)init {  
-       self= [super init];  
-       if(self) {  
-            [self mapSubscribeCommandStateToStatusMessage];  
-       }  
-       returnself;  
-}  
-   
--(void)mapSubscribeCommandStateToStatusMessage {  
-       RACSignal *startedMessageSource = [self.subscribeCommand.executionSignals map:^id(RACSignal *subscribeSignal) {  
-              return NSLocalizedString(@"Sending request...", nil);  
-       }];  
-   
-       RACSignal *completedMessageSource = [self.subscribeCommand.executionSignals flattenMap:^RACStream *(RACSignal *subscribeSignal) {  
-              return[[[subscribeSignal materialize] filter:^BOOL(RACEvent *event) {  
-                     return event.eventType == RACEventTypeCompleted;  
-              }] map:^id(id value) {  
-                     return NSLocalizedString(@"Thanks", nil);  
-              }];  
-       }];  
-   
-       RACSignal*failedMessageSource = [[self.subscribeCommand.errors subscribeOn:[RACSchedulermainThreadScheduler]] map:^id(NSError *error) {  
-              return NSLocalizedString(@"Error :(", nil);  
-       }];  
-   
-       RAC(self,statusMessage) = [RACSignal merge:@[startedMessageSource, completedMessageSource, failedMessageSource]];  
-}  
-   
-- (RACCommand *)subscribeCommand {  
-       if(!_subscribeCommand) {  
-              @weakify(self);  
-              _subscribeCommand = [[RACCommand alloc] initWithEnabled:self.emailValidSignal signalBlock:^RACSignal *(id input) {  
-                     @strongify(self);  
-                     return [SubscribeViewModel postEmail:self.email];  
-              }];  
-       }  
-       return _subscribeCommand;  
-}  
-   
-+ (RACSignal *)postEmail:(NSString *)email{  
-       AFHTTPRequestOperationManager*manager = [AFHTTPRequestOperationManager manager];  
-       manager.requestSerializer= [AFJSONRequestSerializer new];  
-       NSDictionary*body = @{@"email": email ?: @""};  
-       return [[[manager rac_POST:kSubscribeURL parameters:body] logError] replayLazily];  
-}  
-   
-- (RACSignal *)emailValidSignal {  
-       if(!_emailValidSignal) {  
-              _emailValidSignal= [RACObserve(self, email) map:^id(NSString *email) {  
-                     return@([email isValidEmail]);  
-              }];  
-       }  
-       return _emailValidSignal;  
-}  
-   
+#import "SubscribeViewModel.h"
+#import "AFHTTPRequestOperationManager+RACSupport.h"
+#import"NSString+EmailAdditions.h"
+
+static NSString *const kSubscribeURL =@"http://reactivetest.apiary.io/subscribers";
+
+@interface SubscribeViewModel ()
+@property(nonatomic, strong) RACSignal*emailValidSignal;
+@end
+
+@implementation SubscribeViewModel
+
+- (id)init {
+       self= [super init];
+       if(self) {
+            [self mapSubscribeCommandStateToStatusMessage];
+       }
+       returnself;
+}
+
+-(void)mapSubscribeCommandStateToStatusMessage {
+       RACSignal *startedMessageSource = [self.subscribeCommand.executionSignals map:^id(RACSignal *subscribeSignal) {
+              return NSLocalizedString(@"Sending request...", nil);
+       }];
+
+       RACSignal *completedMessageSource = [self.subscribeCommand.executionSignals flattenMap:^RACStream *(RACSignal *subscribeSignal) {
+              return[[[subscribeSignal materialize] filter:^BOOL(RACEvent *event) {
+                     return event.eventType == RACEventTypeCompleted;
+              }] map:^id(id value) {
+                     return NSLocalizedString(@"Thanks", nil);
+              }];
+       }];
+
+       RACSignal*failedMessageSource = [[self.subscribeCommand.errors subscribeOn:[RACSchedulermainThreadScheduler]] map:^id(NSError *error) {
+              return NSLocalizedString(@"Error :(", nil);
+       }];
+
+       RAC(self,statusMessage) = [RACSignal merge:@[startedMessageSource, completedMessageSource, failedMessageSource]];
+}
+
+- (RACCommand *)subscribeCommand {
+       if(!_subscribeCommand) {
+              @weakify(self);
+              _subscribeCommand = [[RACCommand alloc] initWithEnabled:self.emailValidSignal signalBlock:^RACSignal *(id input) {
+                     @strongify(self);
+                     return [SubscribeViewModel postEmail:self.email];
+              }];
+       }
+       return _subscribeCommand;
+}
+
++ (RACSignal *)postEmail:(NSString *)email{
+       AFHTTPRequestOperationManager*manager = [AFHTTPRequestOperationManager manager];
+       manager.requestSerializer= [AFJSONRequestSerializer new];
+       NSDictionary*body = @{@"email": email ?: @""};
+       return [[[manager rac_POST:kSubscribeURL parameters:body] logError] replayLazily];
+}
+
+- (RACSignal *)emailValidSignal {
+       if(!_emailValidSignal) {
+              _emailValidSignal= [RACObserve(self, email) map:^id(NSString *email) {
+                     return@([email isValidEmail]);
+              }];
+       }
+       return _emailValidSignal;
+}
+
 @end
 ```
 
@@ -633,9 +633,21 @@ RAC会维护一个全局的信号集合，一个或多于一个订阅者就可�
 ### NSSet
 * rac_sequence
 
+# RAC图片版的API手册
+
+## ReactiveCocoa Objective-C
+![不同信号顺序链接](https://github.com/ming1016/study/blob/master/pic/ReactiveCocoaOC.png?raw=true)
+
+## ReactiveCocoa Swift
+![不同信号顺序链接](https://github.com/ming1016/study/blob/master/pic/ReactiveCocoaSwift.png?raw=true)
+
+## RXSwift
+![不同信号顺序链接](https://github.com/ming1016/study/blob/master/pic/RXSwift.png?raw=true)
+
 # 本文参考整理自
 * ReactiveCocoa Tutorial – The Definitive Introduction: Part 1/2 <https://www.raywenderlich.com/62699/reactivecocoa-tutorial-pt1>
 * ReactiveCocoa Tutorial – The Definitive Introduction: Part 2/2 <https://www.raywenderlich.com/62796/reactivecocoa-tutorial-pt2>
 * iOS的函数响应型编程 <https://www.gitbook.com/book/kevinhm/functionalreactiveprogrammingonios/details>
 * ReactiveCocoa Essentials: Understanding and Using RACCommand <http://codeblog.shape.dk/blog/2013/12/05/reactivecocoa-essentials-understanding-and-using-raccommand/>
 * iOS ReactiveCocoa 最全常用API整理（可做为手册查询）<http://www.cocoachina.com/ios/20160729/17236.html>
+* ReactiveCocoa和RXSwift速查表 <http://valiantcat.com/2016/07/22/ReactiveCocoa和RXSwift速查表/>
