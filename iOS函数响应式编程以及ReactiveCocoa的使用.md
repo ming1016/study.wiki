@@ -39,6 +39,21 @@ NSArray *filteredArray = [array rx_filterWithBlock:^BOOL(id each){
 }];
 ```
 
+## Currying
+用函数生成另一个函数
+```Swift
+func filterGenerator(lastnameCondition: String) -> (Staff) -> (Bool) {
+    return {staff in
+        return staff.lastname == lastnameCondition
+    }
+}
+
+let filterWang = filterGenerator("Wang")
+let filterHu = filterGenerator("Hu")
+
+staffs.filter(filterHu)
+```
+
 # RAC中使用高阶函数
 ## 映射
 ```Objective-c
@@ -636,13 +651,13 @@ RAC会维护一个全局的信号集合，一个或多于一个订阅者就可�
 # RAC图片版的API手册
 
 ## ReactiveCocoa Objective-C
-![不同信号顺序链接](https://github.com/ming1016/study/blob/master/pic/ReactiveCocoaOC.png?raw=true)
+![ReactiveCocoaObjective-C](https://github.com/ming1016/study/blob/master/pic/ReactiveCocoaOC.png?raw=true)
 
 ## ReactiveCocoa Swift
-![不同信号顺序链接](https://github.com/ming1016/study/blob/master/pic/ReactiveCocoaSwift.png?raw=true)
+![ReactiveCocoaSwift](https://github.com/ming1016/study/blob/master/pic/ReactiveCocoaSwift.png?raw=true)
 
 ## RXSwift
-![不同信号顺序链接](https://github.com/ming1016/study/blob/master/pic/RXSwift.png?raw=true)
+![RXSwift](https://github.com/ming1016/study/blob/master/pic/RXSwift.png?raw=true)
 
 # 本文参考整理自
 * ReactiveCocoa Tutorial – The Definitive Introduction: Part 1/2 <https://www.raywenderlich.com/62699/reactivecocoa-tutorial-pt1>
