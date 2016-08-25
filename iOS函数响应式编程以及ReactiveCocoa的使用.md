@@ -475,6 +475,116 @@ static NSString *const kSubscribeURL =@"http://reactivetest.apiary.io/subscriber
 # RAC内存管理
 RAC会维护一个全局的信号集合，一个或多于一个订阅者就可用，所有订阅者都被移除了，信号就被释放了。
 
+# RAC需要注意的内存问题
+## 宏定义
+```Objective-c
+- (void)viewDidLoad
+{
+    [super viewDidLoad];
+    RACSignal *signal = [RACSignal createSignal:^RACDisposable *(id<RACSubscriber> subscriber) { //1
+        MTModel *model = [[MTModel alloc] init]; // MTModel有一个名为的title的属性
+        [subscriber sendNext:model];
+        [subscriber sendCompleted];
+        return nil;
+    }];
+    self.flattenMapSignal = [signal flattenMap:^RACStream *(MTModel *model) { //2
+        return RACObserve(model, title);
+    }];
+    [self.flattenMapSignal subscribeNext:^(id x) { //3
+        NSLog(@"subscribeNext - %@", x);
+    }];
+}
+```
+上面的RACObserve会引起引用不释放的问题，通过RACObserve的定义来看看，里面会对self进行持有。
+```Objective-c
+#define RACObserve(TARGET, KEYPATH) \
+    ({ \
+        _Pragma("clang diagnostic push") \
+        _Pragma("clang diagnostic ignored \"-Wreceiver-is-weak\"") \
+        __weak id target_ = (TARGET); \
+        [target_ rac_valuesForKeyPath:@keypath(TARGET, KEYPATH) observer:self]; \
+        _Pragma("clang diagnostic pop") \
+    })
+```
+
+## Subject
+对subject进行map这样的操作，这时就需要sendCompleted
+```Objective-c
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    RACSubject *subject = [RACSubject subject];
+    [subject.rac_willDeallocSignal subscribeCompleted:^{
+        NSLog(@"subject dealloc");
+    }];
+
+    [[subject map:^id(NSNumber *value) {
+        return @([value integerValue] * 3);
+    }] subscribeNext:^(id x) {
+        NSLog(@"next = %@", x);
+    }];
+    [subject sendNext:@1];
+}
+```
+但是为什么signal进行map操作，不sendCompleted而不会内存泄漏呢。因为调到bind的比如map、filter、merge、combineLatest、flattenMap等操作如果是RACSubject这样会持有订阅者的信号会产生内存泄漏需要sendCompleted。可以先看看bind的实现
+```Objective-c
+- (RACSignal *)bind:(RACStreamBindBlock (^)(void))block {
+    NSCParameterAssert(block != NULL);
+    /*
+     * -bind: should:
+     *
+     * 1. Subscribe to the original signal of values.
+     * 2. Any time the original signal sends a value, transform it using the binding block.
+     * 3. If the binding block returns a signal, subscribe to it, and pass all of its values through to the subscriber as they're received.
+     * 4. If the binding block asks the bind to terminate, complete the _original_ signal.
+     * 5. When _all_ signals complete, send completed to the subscriber.
+     *
+     * If any signal sends an error at any point, send that to the subscriber.
+     */
+    return [[RACSignal createSignal:^(id<RACSubscriber> subscriber) {
+        RACStreamBindBlock bindingBlock = block();
+        NSMutableArray *signals = [NSMutableArray arrayWithObject:self];
+        // 此处省略了80行代码
+        // ...
+    }] setNameWithFormat:@"[%@] -bind:", self.name];
+}
+```
+didSubscribe的开头，就创建了一个数组signals，并且持有了self，也就是源信号，也就是订阅者持有了信号，如果是Subject那么这种信号又会持有订阅者，这样就形成了循环引用。
+
+下面看看sendCompleted如何修复的内存泄漏
+```Objective-c
+void (^completeSignal)(RACSignal *, RACDisposable *) = ^(RACSignal *signal, RACDisposable *finishedDisposable) {
+    BOOL removeDisposable = NO;
+    @synchronized (signals) {
+        [signals removeObject:signal]; //1
+        if (signals.count == 0) {
+            [subscriber sendCompleted]; //2
+            [compoundDisposable dispose]; //3
+        } else {
+            removeDisposable = YES;
+        }
+    }
+    if (removeDisposable) [compoundDisposable removeDisposable:finishedDisposable]; //4
+};
+```
+从signals这个数组中移除传入的signal，也就是让订阅的signal不会持有subject这种信号。
+
+还有replay这样的操作，因为这个方法返回的是一个RACReplaySubject
+```Objective-c
+RACSignal *signal = [RACSignal createSignal:^RACDisposable *(id<RACSubscriber> subscriber) {
+    [subscriber sendNext:@1];
+    [subscriber sendCompleted]; // 保证源信号发送完成
+    return nil;
+}];
+
+RACSignal *replaySignal = [signal replay]; // 这里返回的其实是一个RACReplaySubject
+
+[[replaySignal map:^id(NSNumber *value) {
+    return @([value integerValue] * 3);
+}] subscribeNext:^(id x) {
+    NSLog(@"subscribeNext - %@", x);
+}];
+```
+
 # RAC的API手册
 
 ## 常见类
@@ -666,3 +776,4 @@ RAC会维护一个全局的信号集合，一个或多于一个订阅者就可�
 * ReactiveCocoa Essentials: Understanding and Using RACCommand <http://codeblog.shape.dk/blog/2013/12/05/reactivecocoa-essentials-understanding-and-using-raccommand/>
 * iOS ReactiveCocoa 最全常用API整理（可做为手册查询）<http://www.cocoachina.com/ios/20160729/17236.html>
 * ReactiveCocoa和RXSwift速查表 <http://valiantcat.com/2016/07/22/ReactiveCocoa和RXSwift速查表/>
+* ReactiveCocoa中潜在的内存泄漏及解决方案<http://tech.meituan.com/potential-memory-leak-in-reactivecocoa.html?from=timeline&isappinstalled=0>
