@@ -1,7 +1,9 @@
 目前已经完成的功能有对RSS的解析和Atom解析，RSS内容本地数据库存储和读取，抓取中状态进度展示，标记阅读状态，标记全部已读等。这些功能里我对一些异步操作产生的数据采用了ReactiveCocoa来对数据流向进行了控制，下面我来说下如何运用RAC来进行的开发。
 
 # 初始时读取本地存储首页列表数据，过滤无效数据，监听列表数据变化进行列表更新
+
 ![截图](https://github.com/ming1016/GCDFetchFeed/blob/master/GCDFetchFeed/resource/ScreenShot1.png?raw=true)
+
 这里会用到RAC这个宏可以方便的来进行键值和信号的绑定，RACObserve这个宏方便的进行键值变化的监听处理。具体实现代码如下：
 ```Objective-c
 @weakify(self);
@@ -131,7 +133,9 @@ RAC(self, feeds) = [[[SMDB shareInstance] selectAllFeeds] filter:^BOOL(NSMutable
 ```
 
 # 读取RSS列表，异步读取，主线程更新
+
 ![截图](https://github.com/ming1016/GCDFetchFeed/blob/master/GCDFetchFeed/resource/ScreenShot2.png?raw=true)
+
 这里通过RAC能够很方便的进行主线程操作UI，非主线程操作数据这样的操作，具体实现如下：
 ```Objective-c
 //获取列表数据以及对应的操作
