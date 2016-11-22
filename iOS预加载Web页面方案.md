@@ -1,4 +1,3 @@
-# iOS预加载Web页面方案
 可以先下载Demo看看效果，Github地址：< [GitHub - ming1016/STMURLCache: iOS预加载Web页面方案](https://github.com/ming1016/STMURLCache) >
 可以预加载多个网址，然后在离线状态去显示那几个网址，看看是不是都完全缓存下来了。
 
