@@ -431,7 +431,7 @@ PRIORITY 是指执行的优先级，main 函数执行之前会执行 constructor
 如果没有#pragma clang 这些定义，会报出 sizeWithFont 的方法会被废弃的警告，这个加上这个方法当然是为了兼容老系统，加上 ignored “-Wdeprecated-declarations” 的作用是忽略这个警告。通过 clang diagnostic push/pop 可以灵活的控制代码块的编译选项。
 
 ## 使用 libclang 来进行语法分析
-使用 libclang 里面提供的方法对源文件进行语法分析，分析语法树，遍历语法数上每个节点。写个 python 脚本来调用 clang
+使用 libclang 里面提供的方法对源文件进行语法分析，分析语法树，遍历语法树上每个节点。写个 python 脚本来调用 clang
 ```python
 pip install clang
 
