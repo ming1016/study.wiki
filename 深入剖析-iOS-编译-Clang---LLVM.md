@@ -555,7 +555,12 @@ virtual bool VisitObjCMessageExpr(ObjCMessageExpr *E) {
 ## ClangPlugin
 通过自己写个插件，比如上面写的 LibTooling 的 clang 工具，可以将这个插件动态的加载到编译器中，对编译进行控制，可以在 LLVM 的这个目录下查看一些范例 llvm/tools/clang/tools
 
-孙源主导的动态化方案 DynamicCocoa 中就是使用了一个将 OC 源码转 JS 的插件来进行代码的转换。
+动态化方案 DynamicCocoa 中就是使用了一个将 OC 源码转 JS 的插件来进行代码的转换，JSPatch 是直接手写 JS 而没有转换的过程，所以也就没有多出这一步，而鹅厂的OCS更猛，直接在端内写了个编译器。在 C 函数的调用上孙源有个 slides 可以看看： [Calling Conventions in Cocoa by sunnyxx](http://slides.com/sunnyxx/calling-conventions-in-cocoa#/) bang 也有篇文章： [如何动态调用 C 函数 «  bang’s blog](http://blog.cnbang.net/tech/3219/)  。
+
+这三个方案作者都分别写了文章详细说明其实现方案。
+* [JSPatch实现原理详解 «  bang’s blog](http://blog.cnbang.net/tech/2808/)
+* [DynamicCocoa：滴滴 iOS 动态化方案的诞生与起航](http://mp.weixin.qq.com/s/qRW_akbU3TSd0SxpF3iQmQ)
+* [OCS——史上最疯狂的iOS动态化方案 - 简书](http://www.jianshu.com/p/6c756ce76758)
 
 滴滴的王康在做瘦身时也实现了一个自定义的 clang 插件，具体自定义插件的实现可以查看他的这文章 [《基于clang插件的一种iOS包大小瘦身方案》](http://mp.weixin.qq.com/s?__biz=MzA3ODg4MDk0Ng==&mid=2651112856&idx=1&sn=b2c74c62a10b4c9a4e7538d1ad7eb739)
 
