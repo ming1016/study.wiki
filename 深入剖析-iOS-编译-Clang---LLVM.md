@@ -11,6 +11,8 @@ LLVM 比较有特色的一点是它能提供一种代码编写良好的中间表
 
 这篇是对 LLVM 架构的一个概述： [The Architecture of Open Source Applications](http://www.aosabook.org/en/llvm.html)
 
+将编译器之前对于编译的前世今生也是需要了解的，比如回答下这个问题，编译器程序是用什么编译的？看看 [《linkers and loaders》](https://book.douban.com/subject/1436811/) 这本书就知道了。
+
 ## 编译流程
 在列出完整步骤之前可以先看个简单例子。看看是如何完成一次编译的。
 ```objective-c
@@ -926,7 +928,9 @@ Mobilesubstrate 提供了三个模块来方便开发。
 
 当然如果是我们自己的程序我们是知道要替换哪些方法的，既然是逆向肯定是别人的程序了，这个时候就需要去先分析下我们想替换方法是哪个，网络相关的分析可以用常用那些抓包工具，比如 Charles，WireShark 等，静态的可以通过砸壳，反汇编，classdump 头文件来分析 app 的架构，对应的常用工具dumpdecrypted，hopper disassembler 和 class_dump。运行时的分析可用工具有运行时控制台cycript，远程断点调试lldb+debugserver，logify。
 
-这里有个实例，讲解如何通过逆向实现微信抢红包的插件： [【Dev Club 分享第三期】iOS 黑客技术大揭秘 - DEV CLUB](http://dev.qq.com/topic/5791da152168f2690e72daa4)
+* 这里有个实例，讲解如何通过逆向实现微信抢红包的插件： [【Dev Club 分享第三期】iOS 黑客技术大揭秘 - DEV CLUB](http://dev.qq.com/topic/5791da152168f2690e72daa4)
+* 入门文章可以看看这篇： [MyArticles/iOS冰与火之歌 at master · zhengmin1989/MyArticles · GitHub](https://github.com/zhengmin1989/MyArticles/tree/master/iOS%E5%86%B0%E4%B8%8E%E7%81%AB%E4%B9%8B%E6%AD%8C)
+* 玩出新花样： [黑科技：把第三方 iOS 应用转成动态库 - Jun’s Blog](http://blog.imjun.net/2016/10/08/%E9%BB%91%E7%A7%91%E6%8A%80%EF%BC%9A%E6%8A%8A%E7%AC%AC%E4%B8%89%E6%96%B9-iOS-%E5%BA%94%E7%94%A8%E8%BD%AC%E6%88%90%E5%8A%A8%E6%80%81%E5%BA%93/)，作者另一篇文章： [iOS符号表恢复&逆向支付宝 - Jun’s Blog](http://blog.imjun.net/2016/08/25/iOS%E7%AC%A6%E5%8F%B7%E8%A1%A8%E6%81%A2%E5%A4%8D-%E9%80%86%E5%90%91%E6%94%AF%E4%BB%98%E5%AE%9D/)
 
 ## dyld动态链接
 生成可执行文件后就是在启动时进行动态链接了，进行符号和地址的绑定。首先会加载所依赖的 dylibs，修正地址偏移，因为 iOS 会用 ASLR 来做地址偏移避免攻击，确定 Non-Lazy Pointer 地址进行符号地址绑定，加载所有类，最后执行 load 方法和 clang attribute 的 constructor 修饰函数。
@@ -1042,6 +1046,8 @@ dyld 做了些什么事
 dyld 是开源的： [GitHub - opensource-apple/dyld](https://github.com/opensource-apple/dyld)
 
 还可以看看苹果的 WWDC 视频 [WWDC 2016 Session 406](https://developer.apple.com/videos/play/wwdc2016/406/) 里讲解对启动进行优化。
+
+这篇文章也不错： [Dynamic Linking of Imported Functions in Mach-O - CodeProject](https://www.codeproject.com/articles/187181/dynamic-linking-of-imported-functions-in-mach-o)
 
 ## 附：安装编译 LLVM
 ### 多种获取方式
