@@ -1,7 +1,15 @@
 ## 前言
-iOS 开发中 Objective-C 和 Swift 都用的是 Clang / LLVM 来编译的。LLVM是一个模块化和可重用的编译器和工具链技术的集合，Clang 是 LLVM 的子项目，是 C，C++ 和 Objective-C 编译器，目的是提供惊人的快速编译，比 GCC 快3倍，其中的 clang static analyzer 主要是进行语法分析，语义分析和生成中间代码，当然这个过程会对代码进行检查，出错的和需要警告的会标注出来。LLVM 核心库提供一个优化器，对流行的 CPU 做代码生成支持。lld 是  Clang / LLVM 的内置链接器，clang 必须调用链接器来产生可执行文件。
+iOS 开发中 Objective-C 是 Clang / LLVM 来编译的。
+
+swift 是 Swift / LLVM，其中 Swift 前端会多出 SIL optimizer，它会把 .swift 生成的中间代码 .sil 属于 High-Level IR， 因为 swift 在编译时就完成了方法绑定直接通过地址调用属于强类型语言，方法调用不再是像OC那样的消息发送，这样编译就可以获得更多的信息用在后面的后端优化上。
+
+LLVM是一个模块化和可重用的编译器和工具链技术的集合，Clang 是 LLVM 的子项目，是 C，C++ 和 Objective-C 编译器，目的是提供惊人的快速编译，比 GCC 快3倍，其中的 clang static analyzer 主要是进行语法分析，语义分析和生成中间代码，当然这个过程会对代码进行检查，出错的和需要警告的会标注出来。LLVM 核心库提供一个优化器，对流行的 CPU 做代码生成支持。lld 是  Clang / LLVM 的内置链接器，clang 必须调用链接器来产生可执行文件。
 
 LLVM 比较有特色的一点是它能提供一种代码编写良好的中间表示 IR，这意味着它可以作为多种语言的后端，这样就能够提供语言无关的优化同时还能够方便的针对多种 CPU 的代码生成。
+
+这里是Clang官方详细文档： [Welcome to Clang’s documentation! — Clang 4.0 documentation](http://clang.llvm.org/docs/)
+
+这篇是对 LLVM 架构的一个概述： [The Architecture of Open Source Applications](http://www.aosabook.org/en/llvm.html)
 
 ## 编译流程
 在列出完整步骤之前可以先看个简单例子。看看是如何完成一次编译的。
@@ -20,12 +28,21 @@ int main(){
     return 0;
 }
 ```
-在命令行编译
+在命令行输入
 ```
-xcrun -sdk iphoneos clang -arch armv7 -F Foundation -fobjc-arc -c main.m -o main.o
-xcrun -sdk iphoneos clang main.o -arch armv7 -fobjc-arc -framework Foundation -o main
+clang -ccc-print-phases main.m
 ```
-在手机上就能够直接执行main了。这样还没发看清clang的全部过程，可以通过-E查看clang在预处理处理这步做了什么。
+可以看到编译源文件需要的几个不同的阶段
+```
+0: input, "main.m", objective-c
+1: preprocessor, {0}, objective-c-cpp-output
+2: compiler, {1}, ir
+3: backend, {2}, assembler
+4: assembler, {3}, object
+5: linker, {4}, image
+6: bind-arch, "x86_64", {5}, image
+```
+这样能够了解到过程和重要的信息。想看清clang的全部过程，可以先通过-E查看clang在预处理处理这步做了什么。
 ```
 clang -E main.m
 ```
@@ -58,7 +75,10 @@ clang -fmodules -fsyntax-only -Xclang -ast-dump main.m
 ```
 clang -S -fobjc-arc -emit-llvm main.m -o main.ll
 ```
-这里 LLVM 会去做些优化工作，在 Xcode 的编译设置里也可以设置优化级别-01，-03，-0s，还可以写些自己的 Pass。
+这里 LLVM 会去做些优化工作，在 Xcode 的编译设置里也可以设置优化级别-01，-03，-0s，还可以写些自己的 Pass。比如
+```
+clang -O3 -S -fobjc-arc -emit-llvm main.m -o main.ll
+```
 
 Pass 是 LLVM 优化工作的一个节点，一个节点做些事，一起加起来就构成了 LLVM 完整的优化和转化。
 
@@ -98,7 +118,7 @@ starming rank 14
 * 创建 .app 文件和签名
 
 ## Clang 编译 .m 文件
-在 Xcode 编译过后，可以通过 Show the report navigator 里对应 target 的 build 中查看每个 .m 文件的 clang 编译信息。
+在 Xcode 编译过后，可以通过 Show the report navigator 里对应 target 的 build 中查看每个 .m 文件的 clang 参数信息，这些参数都是通过Build Setting。
 
 具体拿编译 AFSecurityPolicy.m 的信息来看看。首先对任务进行描述。
 ```
@@ -216,14 +236,14 @@ targets = (
 ```
 这个里面又有更多的 ID 可以得到更多的定义，其中 buildConfigurationList 指向了可用的配置项，包含 Debug 和 Release。可以看到还有 buildPhases，buildRules 和 dependencies 都能够通过这里索引找到更详细的定义。
 
-接下来看看 Clang 所做的事情。
+接下来详细的看看 Clang 所做的事情吧。
 
 ## Clang Static Analyzer静态代码分析
 可以在 [llvm/clang/ Source Tree - Woboq Code Browser](https://code.woboq.org/llvm/clang/) 上查看 Clang 的代码。
 
 clang 静态分析是通过建立分析引擎和 checkers 所组成的架构，这部分功能可以通过 clang —analyze 命令方式调用。clang static analyzer 分为 analyzer core 分析引擎和 checkers 两部分，所有 checker 都是基于底层分析引擎之上，通过分析引擎提供的功能能够编写新的 checker。
 
-可以通过 clang --analyze -Xclang -analyzer-checker-help 来列出当前 clang 版本下所有 checker。如果想编写自己的 checker，可以在 clang 项目的 StaticAnalyzer/Checkers 目录下找到实例参考。这种方式能够方便用户扩展对代码检查规则或者对 bug 类型进行扩展，但是这种架构也有不足，每执行完一条语句后，分析引擎会遍历所有 checker 中的回调函数，所以 checker 越多，速度越慢。通过 clang -cc1 -analyzer-checker-help 可以列出能调用的 checker，下面是常用 checker
+可以通过 clang --analyze -Xclang -analyzer-checker-help 来列出当前 clang 版本下所有 checker。如果想编写自己的 checker，可以在 clang 项目的 lib / StaticAnalyzer / Checkers 目录下找到实例参考，比如 ObjCUnusedIVarsChecker.cpp 用来检查未使用定义过的变量。这种方式能够方便用户扩展对代码检查规则或者对 bug 类型进行扩展，但是这种架构也有不足，每执行完一条语句后，分析引擎会遍历所有 checker 中的回调函数，所以 checker 越多，速度越慢。通过 clang -cc1 -analyzer-checker-help 可以列出能调用的 checker，下面是常用 checker
 ```
 debug.ConfigDumper              Dump config table
 debug.DumpCFG                   Display Control-Flow Graphs
@@ -308,6 +328,21 @@ int main()
 ```
 CFG 将程序拆得更细，能够将执行的过程表现的更直观些，为了避免路径爆炸，函数 inline 的条件会设置的比较严格，函数 CFG 块多时不会进行 inline 分析，模拟栈深度超过一定值不会进行 inline 分析，这个默认是5。
 
+在MRC使用的是CFG这样的执行路径模拟，ARC就没有了，举个例子，没有全部条件都返回，CFG就会报错，而AST就不会。
+
+## CodeGen 生成 IR 代码
+将语法树翻译成 LLVM IR 中间代码，做为 LLVM Backend 输入的桥接语言。这样做的好处在前言里也提到了，方便 LLVM Backend 给多语言做相同的优化，做到语言无关。
+
+这个过程中还会跟 runtime 桥接。
+* 各种类，方法，成员变量等的结构体的生成，并将其放到对应的Mach-O的section中。
+* Non-Fragile ABI 合成 OBJC_IVAR_$_ 偏移值常量。
+* ObjCMessageExpr 翻译成相应版本的 objc_msgSend，super 翻译成 objc_msgSendSuper。
+* strong，weak，copy，atomic 合成 @property 自动实现 setter 和 getter。
+* @synthesize 的处理。
+* 生成 block_layout 数据结构
+* __block 和 __weak
+* _block_invoke
+* ARC 处理，插入 objc_storeStrong 和 objc_storeWeak 等 ARC 代码。ObjCAutoreleasePoolStmt 转 objc_autorealeasePoolPush / Pop。自动添加 [super dealloc]。给每个 ivar 的类合成 .cxx_destructor 方法自动释放类的成员变量。
 
 ## Clang Attributes
 以 __attribute__(xx) 的语法格式出现，是 Clang 提供的一些能够让开发者在编译过程中参与一些源码控制的方法。下面列一些会用到的用法：
@@ -431,7 +466,11 @@ PRIORITY 是指执行的优先级，main 函数执行之前会执行 constructor
 如果没有#pragma clang 这些定义，会报出 sizeWithFont 的方法会被废弃的警告，这个加上这个方法当然是为了兼容老系统，加上 ignored “-Wdeprecated-declarations” 的作用是忽略这个警告。通过 clang diagnostic push/pop 可以灵活的控制代码块的编译选项。
 
 ## 使用 libclang 来进行语法分析
-使用 libclang 里面提供的方法对源文件进行语法分析，分析语法树，遍历语法树上每个节点。写个 python 脚本来调用 clang
+使用 libclang 里面提供的方法对源文件进行语法分析，分析语法树，遍历语法树上每个节点。
+
+使用这个库可以直接使用 C 的 API，官方也提供了 python binding。还有开源的 node-js / ruby binding，还有 Objective-C的开源库 [GitHub - macmade/ClangKit: ClangKit provides an Objective-C frontend to LibClang. Source tokenization, diagnostics and fix-its are actually implemented.](https://github.com/macmade/ClangKit) 。
+
+写个 python 脚本来调用 clang
 ```python
 pip install clang
 
@@ -465,110 +504,65 @@ print asciitree.draw_tree(translation_unit.cursor,
 基于语法树的分析还可以针对字符串做加密。
 
 ## LibTooling 对语法树完全的控制
-因为 LibTooling 能够完全控制语法树，那么可以做的事情就非常多了，比如检查命名是否规范，还能够进行语言的转换，比如把 OC 语言转成JS或者  Swift 。可以用这个 tools 自己写个工具去遍历。
-```c++
-#include "clang/Driver/Options.h"
-#include "clang/AST/AST.h"
-#include "clang/AST/ASTContext.h"
-#include "clang/AST/ASTConsumer.h"
-#include "clang/AST/RecursiveASTVisitor.h"
-#include "clang/Frontend/ASTConsumers.h"
-#include "clang/Frontend/FrontendActions.h"
-#include "clang/Frontend/CompilerInstance.h"
-#include "clang/Tooling/CommonOptionsParser.h"
-#include "clang/Tooling/Tooling.h"
-#include "clang/Rewrite/Core/Rewriter.h"
+因为 LibTooling 能够完全控制语法树，那么可以做的事情就非常多了。
+* 可以改变 clang 生成代码的方式。
+* 增加更强的类型检查。
+* 按照自己的定义进行代码的检查分析。
+* 对源码做任意类型分析，甚至重写程序。
+* 给 clang 添加一些自定义的分析，创建自己的重构器。
+* 基于现有代码做出大量的修改。
+* 基于工程生成相关图形或文档。
+* 检查命名是否规范，还能够进行语言的转换，比如把 OC 语言转成JS或者  Swift 。
 
-using namespace std;
-using namespace clang;
-using namespace clang::driver;
-using namespace clang::tooling;
-using namespace llvm;
+官方有个文档开发者可以按照这个里面的说明去构造 LLVM，clang 和其工具： [Tutorial for building tools using LibTooling and LibASTMatchers — Clang 4.0 documentation](http://clang.llvm.org/docs/LibASTMatchersTutorial.html)
 
-Rewriter rewriter;
-int numFunctions = 0;
+按照说明编译完成后进入 LLVM 的目录 ~/llvm/tools/clang/tools/ 在这了可以创建自己的 clang 工具。这里有个范例： [GitHub - objcio/issue-6-compiler-tool: Example code for a standalone clang/llvm tool.](https://github.com/objcio/issue-6-compiler-tool) 可以直接 make 成一个二进制文件。
 
-static llvm::cl::OptionCategory StatSampleCategory("Stat Sample");
+下面是检查 target 对象中是否有对应的 action 方法存在检查的一个例子
+```Objective-c
+@interface Observer
++ (instancetype)observerWithTarget:(id)target action:(SEL)selector;
+@end
+```
 
-class ExampleVisitor : public RecursiveASTVisitor<ExampleVisitor> {
-private:
-    ASTContext *astContext; // used for getting additional AST info
-
-public:
-    explicit ExampleVisitor(CompilerInstance *CI) 
-      : astContext(&(CI->getASTContext())) // initialize private members
-    {
-        rewriter.setSourceMgr(astContext->getSourceManager(), astContext->getLangOpts());
-    }
-
-    virtual bool VisitFunctionDecl(FunctionDecl *func) {
-        numFunctions++;
-        string funcName = func->getNameInfo().getName().getAsString();
-        if (funcName == "do_math") {
-            rewriter.ReplaceText(func->getLocation(), funcName.length(), "add5");
-            errs() << "** Rewrote function def: " << funcName << "\n";
-        }    
-        return true;
-    }
-
-    virtual bool VisitStmt(Stmt *st) {
-        if (ReturnStmt *ret = dyn_cast<ReturnStmt>(st)) {
-            rewriter.ReplaceText(ret->getRetValue()->getLocStart(), 6, "val");
-            errs() << "** Rewrote ReturnStmt\n";
-        }        
-        if (CallExpr *call = dyn_cast<CallExpr>(st)) {
-            rewriter.ReplaceText(call->getLocStart(), 7, "add5");
-            errs() << "** Rewrote function call\n";
+```C++
+//查找消息表达式，observer 作为接受者，observerWithTarget:action: 作为 selector，检查 target 中是否存在相应的方法。
+virtual bool VisitObjCMessageExpr(ObjCMessageExpr *E) {
+  if (E->getReceiverKind() == ObjCMessageExpr::Class) {
+    QualType ReceiverType = E->getClassReceiver();
+    Selector Sel = E->getSelector();
+    string TypeName = ReceiverType.getAsString();
+    string SelName = Sel.getAsString();
+    if (TypeName == "Observer" && SelName == "observerWithTarget:action:") {
+      Expr *Receiver = E->getArg(0)->IgnoreParenCasts();
+      ObjCSelectorExpr* SelExpr = cast<ObjCSelectorExpr>(E->getArg(1)->IgnoreParenCasts());
+      Selector Sel = SelExpr->getSelector();
+      if (const ObjCObjectPointerType *OT = Receiver->getType()->getAs<ObjCObjectPointerType>()) {
+        ObjCInterfaceDecl *decl = OT->getInterfaceDecl();
+        if (! decl->lookupInstanceMethod(Sel)) {
+          errs() << "Warning: class " << TypeName << " does not implement selector " << Sel.getAsString() << "\n";
+          SourceLocation Loc = E->getExprLoc();
+          PresumedLoc PLoc = astContext->getSourceManager().getPresumedLoc(Loc);
+          errs() << "in " << PLoc.getFilename() << " <" << PLoc.getLine() << ":" << PLoc.getColumn() << ">\n";
         }
-        return true;
+      }
     }
-};
-
-class ExampleASTConsumer : public ASTConsumer {
-private:
-    ExampleVisitor *visitor; // doesn't have to be private
-
-public:
-    // override the constructor in order to pass CI
-    explicit ExampleASTConsumer(CompilerInstance *CI)
-        : visitor(new ExampleVisitor(CI)) // initialize the visitor
-    { }
-
-    // override this to call our ExampleVisitor on the entire source file
-    virtual void HandleTranslationUnit(ASTContext &Context) {
-        visitor->TraverseDecl(Context.getTranslationUnitDecl());
-    }
-};
-
-class ExampleFrontendAction : public ASTFrontendAction {
-public:
-    virtual std::unique_ptr<ASTConsumer> CreateASTConsumer(CompilerInstance &CI, StringRef file) {
-         return llvm::make_unique<ExampleASTConsumer>(&CI); // pass CI pointer to ASTConsumer
-    }
-};
-
-int main(int argc, const char **argv) {
-    // parse the command-line args passed to your code
-    CommonOptionsParser op(argc, argv, StatSampleCategory);        
-    // create a new Clang Tool instance (a LibTooling environment)
-    ClangTool Tool(op.getCompilations(), op.getSourcePathList());
-
-    // run the Clang Tool, creating a new FrontendAction (explained below)
-    int result = Tool.run(newFrontendActionFactory<ExampleFrontendAction>().get());
-
-    errs() << "\nFound " << numFunctions << " functions.\n\n";
-    // print out the rewritten source code ("rewriter" is a global var.)
-    rewriter.getEditBuffer(rewriter.getSourceMgr().getMainFileID()).write(errs());
-    return result;
+  }
+  return true;
 }
 ```
 
 ## ClangPlugin
-通过自己写个插件，可以将这个插件添加到编译的流程中，对编译进行控制，可以在 LLVM 的这个目录下查看一些范例 llvm/tools/clang/tools
+通过自己写个插件，比如上面写的 LibTooling 的 clang 工具，可以将这个插件动态的加载到编译器中，对编译进行控制，可以在 LLVM 的这个目录下查看一些范例 llvm/tools/clang/tools
 
 孙源主导的动态化方案 DynamicCocoa 中就是使用了一个将 OC 源码转 JS 的插件来进行代码的转换。
 
 滴滴的王康在做瘦身时也实现了一个自定义的 clang 插件，具体自定义插件的实现可以查看他的这文章 [《基于clang插件的一种iOS包大小瘦身方案》](http://mp.weixin.qq.com/s?__biz=MzA3ODg4MDk0Ng==&mid=2651112856&idx=1&sn=b2c74c62a10b4c9a4e7538d1ad7eb739)
+
+那么我们要自己动手做应该怎么入门呢，除了本身带的范例外还有些教程可以看看。
+* 收集一些如何使用 clang 库的例子：[GitHub - loarabia/Clang-tutorial: A collection of code samples showing usage of clang and llvm as a library](https://github.com/loarabia/Clang-tutorial)
+* 在 Xcode 中添加 clang 静态分析自定义 checks： [Running the analyzer within Xcode](http://clang-analyzer.llvm.org/xcode.html)
+* 将 LLVM C 的 API 用 swift 来包装： [GitHub - harlanhaskins/LLVMSwift: A Swifty wrapper for the LLVM C API version 3.9.1](https://github.com/harlanhaskins/LLVMSwift)
 
 ## 编译后生成的二进制内容 Link Map File
 在 Build Settings 里设置 Write Link Map File 为 Yes 后每次编译都会在指定目录生成这样一个文件。文件内容包含 Object files，Sections，Symbols。下面分别说说这些内容
@@ -602,7 +596,219 @@ Mach-O 文件包含三个区域
 * Data：最大的部分，包含了代码，数据，比如符号表，动态符号表等。
 
 ### Mach-O 文件的解析
-解析前先看看可以描述该文件的结构体
+再通过一个例子来分析下：
+这次用 xcrun 来
+```
+xcrun clang -v
+```
+先创建一个test.c的文件
+```
+touch test.c
+```
+编辑里面的内容
+```c
+vi test.c
+
+#include <stdio.h>
+int main(int argc, char *argv[])
+{
+    printf("hi there!\n");
+    return 0;
+}
+```
+编译运行，没有起名默认为 a.out
+```
+xcrun clang test.c
+./a.out
+```
+a.out 就是编译生成的二进制文件，下面看看这个二进制文件时如何生成的把。先看看输出的汇编代码
+```
+xcrun clang -S -o - test.c | open -f
+```
+输出的结果里 . 开头的行是汇编指令不是汇编代码，其它的都是汇编代码。先看看前几行
+```assembly
+.section	__TEXT,__text,regular,pure_instructions
+.macosx_version_min 10, 12
+.globl	_main
+.align	4, 0x90
+```
+.section 指令指定接下来执行哪一个段。
+
+.globl 指令说明 _main 是一个外部符号，因为 main() 函数对于系统来说是需要调用它来运行执行文件的。
+
+.align 指出后面代码的对齐方式，16(2^4) 字节对齐， 0x90 补齐。
+
+看看接下来的 main 函数头部部分
+```
+_main:                                  ## @main
+	.cfi_startproc
+## BB#0:
+	pushq	%rbp
+Ltmp0:
+	.cfi_def_cfa_offset 16
+Ltmp1:
+	.cfi_offset %rbp, -16
+	movq	%rsp, %rbp
+Ltmp2:
+	.cfi_def_cfa_register %rbp
+	subq	$32, %rsp
+```
+_main 是函数开始的地址，二进制文件会有这个位置的引用。
+
+.cfi_startproc 这个指令用于函数的开始，CFI 是 Call Frame Infomation 的缩写是调用帧信息的意思，在用 debugger 时实际上就是 stepping in / out 的一个调用帧。当出现 .cfi_endproc 时表示匹对结束标记出 main() 函数结束。
+
+pushq %rbp 是汇编代码，## BB#0: 这个 label 里的。ABI 会让 rbp 这个寄存器的被保护起来，当函数调用返回时让 rbp 寄存器的值跟以前一样。 ABI 是 application binary interface 的缩写表示应用二进制接口，它指定了函数调用是如何在汇编代码层面上工作的。pushq %rbp 将 rbp 的值 push 到栈中。
+
+.cfi_def_cfa_offset 16 和 .cfi_offset %rbp, -16 会输出一些堆栈和调试信息，确保调试器要使用这些信息时能够找到。
+
+movq %rsp, %rbp 把局部变量放到栈上。
+
+subq $32, %rsp 会将栈指针移动 32 个字节，就是函数调用的位置。旧的栈指针存在 rbp 里作为局部变量的基址，再更新堆栈指针到会使用的位置。
+
+再看看 printf()
+```
+leaq	L_.str(%rip), %rax
+movl	$0, -4(%rbp)
+movl	%edi, -8(%rbp)
+movq	%rsi, -16(%rbp)
+movq	%rax, %rdi
+movb	$0, %al
+callq	_printf
+```
+leap 会将 L_.str 这个指针加载到 rax 寄存器里。可以看看 L_.str 的定义
+```
+L_.str:                                 ## @.str
+	.asciz	"hi there\n"
+```
+这个就是我们代码文件里定义的那个字符串。
+
+这里可以看到函数的两个参数分别保存在 edi 和 rsi 寄存器里，根据函数地址做了不同的偏移。
+
+当然也可以看出在这个汇编代码还有能够优化的地方，因为这两个值并没有用，却还是被寄存器存储了。
+
+printf() 是个可变参数的函数，按照 ABI 调用约定存储参数的寄存器数量存储在寄存器 al 中，可变所以数量设置为0，callq 会调用 printf() 函数。
+
+接下来看看返回和函数的结束
+```
+xorl	%ecx, %ecx
+movl	%eax, -20(%rbp)         ## 4-byte Spill
+movl	%ecx, %eax
+addq	$32, %rsp
+popq	%rbp
+retq
+.cfi_endproc
+```
+xorl	%ecx, %ecx 相当于将 ecx 寄存器设置为0。ABI 约定 eax 寄存器用来保存函数返回值，拷贝 ecx 到 eax 中，这样 main() 返回值就是0。
+
+函数执行完会恢复堆栈指针，前面是 subq 32 是把 rsp 下移32字节，addq 就是上移归位。然后把 rbp 的值从栈里 pop 出来。ret 会读取出栈返回的地址，.cfi_endproc 和 .cfi_startproc 配对标记结束。
+
+接下来是字符串输出
+```
+	.section	__TEXT,__cstring,cstring_literals
+L_.str:                                 ## @.str
+	.asciz	"hi there\n"
+
+.subsections_via_symbols
+```
+同样 .section 指出进入一个新的段。最后 .subsections_via_symbols 是静态链接器用的。
+
+接下来通过 size 工具来看看 a.out 里的 section。
+```
+xcrun size -x -l -m a.out
+```
+
+```
+Segment __PAGEZERO: 0x100000000 (vmaddr 0x0 fileoff 0)
+Segment __TEXT: 0x1000 (vmaddr 0x100000000 fileoff 0)
+	Section __text: 0x34 (addr 0x100000f50 offset 3920)
+	Section __stubs: 0x6 (addr 0x100000f84 offset 3972)
+	Section __stub_helper: 0x1a (addr 0x100000f8c offset 3980)
+	Section __cstring: 0xa (addr 0x100000fa6 offset 4006)
+	Section __unwind_info: 0x48 (addr 0x100000fb0 offset 4016)
+	total 0xa6
+Segment __DATA: 0x1000 (vmaddr 0x100001000 fileoff 4096)
+	Section __nl_symbol_ptr: 0x10 (addr 0x100001000 offset 4096)
+	Section __la_symbol_ptr: 0x8 (addr 0x100001010 offset 4112)
+	total 0x18
+Segment __LINKEDIT: 0x1000 (vmaddr 0x100002000 fileoff 8192)
+total 0x100003000
+```
+可以看出有四个 segment 和多个section。
+
+在运行时，虚拟内存会把 segment 映射到进程的地址空间，虚拟内存会避免将全部执行文件全部加载到内存。
+
+__PAGEZERO segment 的大小是 4GB，不是文件真实大小，是规定进程地址空间前 4GB 被映射为不可执行，不可写和不可读。
+
+__TEXT segment 包含被执行的代码以只读和可执行的方式映射。
+* __text section 包含编译后的机器码。
+* __stubs 和 __stub_helper 是给动态链接器 dyld 使用，可以允许延迟链接。
+* __cstring 可执行文件中的字符串。
+* __const 不可变的常量。
+
+__DATA segment 以可读写和不可执行的方式映射，里面是会被更改的数据。
+* __nl_symbol_ptr 非延迟指针。可执行文件加载同时加载。 
+* __la_symbol_ptr 延迟符号指针。延迟用于可执行文件中调用未定义的函数，可执行文件里没有包含的函数会延迟加载。
+* __const 需要重定向的常量，例如 char * const c = “foo”; c指针指向可变的数据。
+* __bss 不用初始化的静态变量，例如 static int i; ANSI C 标准规定静态变量必须设置为0。运行时静态变量的值是可修改的。
+* __common 包含外部全局变量。例如在函数外定义 int i;
+* __dyld 是section占位符，用于动态链接器。
+
+更多 section 类型介绍可以查看苹果文档： [OS X Assembler Reference](https://developer.apple.com/library/content/documentation/DeveloperTools/Reference/Assembler/000-Introduction/introduction.html)
+
+接下来用 otool 查看下 section 里的内容：
+```
+xcrun otool -s __TEXT __text a.out
+```
+
+```
+a.out:
+Contents of (__TEXT,__text) section
+0000000100000f50	55 48 89 e5 48 83 ec 20 48 8d 05 47 00 00 00 c7 
+0000000100000f60	45 fc 00 00 00 00 89 7d f8 48 89 75 f0 48 89 c7 
+0000000100000f70	b0 00 e8 0d 00 00 00 31 c9 89 45 ec 89 c8 48 83 
+0000000100000f80	c4 20 5d c3 
+```
+这个返回的内容很难读，加个 - v  就可以查看反汇编代码了， -s __TEXT __text 有个缩写 -t
+```
+xcrun otool -v -t a.out
+```
+
+```
+a.out:
+(__TEXT,__text) section
+_main:
+0000000100000f50	pushq	%rbp
+0000000100000f51	movq	%rsp, %rbp
+0000000100000f54	subq	$0x20, %rsp
+0000000100000f58	leaq	0x47(%rip), %rax
+0000000100000f5f	movl	$0x0, -0x4(%rbp)
+0000000100000f66	movl	%edi, -0x8(%rbp)
+0000000100000f69	movq	%rsi, -0x10(%rbp)
+0000000100000f6d	movq	%rax, %rdi
+0000000100000f70	movb	$0x0, %al
+0000000100000f72	callq	0x100000f84
+0000000100000f77	xorl	%ecx, %ecx
+0000000100000f79	movl	%eax, -0x14(%rbp)
+0000000100000f7c	movl	%ecx, %eax
+0000000100000f7e	addq	$0x20, %rsp
+0000000100000f82	popq	%rbp
+0000000100000f83	retq
+```
+看起来是不是很熟悉，和前面的编译时差不多，不同的就是没有汇编指令。
+
+现在来看看可执行文件。
+
+通过 otool 来看看可执行文件头部， 通过 -h 可以打印出头部信息：
+```
+otool -v -h a.out
+```
+
+```
+Mach header
+      magic cputype cpusubtype  caps    filetype ncmds sizeofcmds      flags
+MH_MAGIC_64  X86_64        ALL LIB64     EXECUTE    15       1200   NOUNDEFS DYLDLINK TWOLEVEL PIE
+```
+mach_header 结构体
 ```c
 struct mach_header {
   uint32_t      magic;
@@ -613,7 +819,14 @@ struct mach_header {
   uint32_t      sizeofcmds;
   uint32_t      flags;
 };
+```
 
+cputype 和 cpusubtype 规定可执行文件可以在哪些目标架构运行。ncmds 和 sizeofcmds 是加载命令。通过 -l 可以查看加载命令
+```
+otool -v -l a.out | open -f
+```
+加载命令结构体
+```c
 struct segment_command {
   uint32_t  cmd;
   uint32_t  cmdsize;
@@ -628,10 +841,202 @@ struct segment_command {
   uint32_t  flags;
 };
 ```
-根据这个结构体，需要先取出 magic，然后根据偏移量取出其它的信息。遍历 ncmds 能够获得所有的 segment。cputype 包含了 CPU_TYPE_I386，CPU_TYPE_X86_64，CPU_TYPE_ARM，CPU_TYPE_ARM64 等多种 CPU 的类型。
+查看 Load command 1 这个部分可以找到 initprot r-x ，表示只读和可执行。
+
+在加载命令里还是看看 __TEXT __text 的section的内容
+```
+Section
+  sectname __text
+   segname __TEXT
+      addr 0x0000000100000f50
+      size 0x0000000000000034
+    offset 3920
+     align 2^4 (16)
+    reloff 0
+    nreloc 0
+      type S_REGULAR
+attributes PURE_INSTRUCTIONS SOME_INSTRUCTIONS
+ reserved1 0
+ reserved2 0
+```
+addr 的值表示代码的位置地址，在上面反汇编的代码里可以看到地址是一样的，offset 表示在文件中的偏移量。
+
+单个文件的就这样了，但是工程都是多个源文件的，那么多个文件是怎么合成一个可执行文件的呢？那么建多个文件来看看先。
+Foo.h
+```Objective-c
+#import <Foundation/Foundation.h>
+
+@interface Foo : NSObject
+
+- (void)say;
+
+@end
+```
+Foo.m
+```Objective-c
+#import "Foo.h"
+
+@implementation Foo
+
+- (void)say
+{
+    NSLog(@"hi there again!\n");
+}
+
+@end
+```
+SayHi.m
+```Objective-c
+#import "Foo.h"
+
+int main(int argc, char *argv[])
+{
+    @autoreleasepool {
+        Foo *foo = [[Foo alloc] init];
+        [foo say];
+        return 0;
+    }
+}
+```
+
+先编译多个文件
+```
+xcrun clang -c Foo.m
+xcrun clang -c SayHi.m
+```
+再将编译后的文件链接起来，这样就可以生成 a.out 可执行文件了。
+```
+xcrun clang SayHi.o Foo.o -Wl,`xcrun --show-sdk-path`/System/Library/Frameworks/Foundation.framework/Foundation
+```
+
+### 逆向 Mach-O 文件
+需要先安装 tweak，安装越狱可以通过 cydia，不越狱直接打包成 ipa 安装包。越狱的话会安装一个 mobilesubstrate 的动态库，使用 theos 开发工具，非越狱的直接把这个库打包进 ipa 中或者直接修改汇编代码。
+
+Mobilesubstrate 提供了三个模块来方便开发。
+* MobileHooker：利用 method swizzling 技术定义一些宏和函数来替换系统或者目标函数。
+* MobileLoader：在程序启动时将我们写的破解程序用的第三方库注入进去。怎么注入的呢，还记得先前说的 clang attribute 里的一个 attribute((constructor)) 么，它会在 main 执行之前执行，所以把我们的 hook  放在这里就可以了。
+* Safe mode：类似安全模式，会禁用的改动。
+
+先前提到 Mach-O 的结构有 Header，Load commands 和 Data，Mobileloader 会通过修改二进制的 loadCommands 来先把自己注入然后再把我们写的第三方库注入进去，这样破解程序就会放在 Load commands 段里面了。
+
+当然如果是我们自己的程序我们是知道要替换哪些方法的，既然是逆向肯定是别人的程序了，这个时候就需要去先分析下我们想替换方法是哪个，网络相关的分析可以用常用那些抓包工具，比如 Charles，WireShark 等，静态的可以通过砸壳，反汇编，classdump 头文件来分析 app 的架构，对应的常用工具dumpdecrypted，hopper disassembler 和 class_dump。运行时的分析可用工具有运行时控制台cycript，远程断点调试lldb+debugserver，logify。
+
+这里有个实例，讲解如何通过逆向实现微信抢红包的插件： [【Dev Club 分享第三期】iOS 黑客技术大揭秘 - DEV CLUB](http://dev.qq.com/topic/5791da152168f2690e72daa4)
 
 ## dyld动态链接
 生成可执行文件后就是在启动时进行动态链接了，进行符号和地址的绑定。首先会加载所依赖的 dylibs，修正地址偏移，因为 iOS 会用 ASLR 来做地址偏移避免攻击，确定 Non-Lazy Pointer 地址进行符号地址绑定，加载所有类，最后执行 load 方法和 clang attribute 的 constructor 修饰函数。
+
+用先前 Mach-O 章节的例子继续分析，每个函数，全局变量和类都是通过符号的形式来定义和使用的，当把目标文件链接成一个执行文件时，链接器在目标文件和动态库之间对符号做解析处理。
+
+符号表会规定它们的符号，使用 nm 工具看看
+```
+xcrun nm -nm SayHi.o
+```
+
+```
+                 (undefined) external _OBJC_CLASS_$_Foo
+                 (undefined) external _objc_autoreleasePoolPop
+                 (undefined) external _objc_autoreleasePoolPush
+                 (undefined) external _objc_msgSend
+0000000000000000 (__TEXT,__text) external _main
+```
+* _OBJC_CLASS_$_Foo 表示 Foo 的 OC 符号。
+* (undefined) external 表示未实现非私有，如果是私有就是 non-external。
+* external _main 表示 main() 函数，处理 0 地址，将要到 __TEXT,__text section 
+
+再看看 Foo
+```
+xcrun nm -nm Foo.o
+```
+
+```
+                 (undefined) external _NSLog
+                 (undefined) external _OBJC_CLASS_$_NSObject
+                 (undefined) external _OBJC_METACLASS_$_NSObject
+                 (undefined) external ___CFConstantStringClassReference
+                 (undefined) external __objc_empty_cache
+0000000000000000 (__TEXT,__text) non-external -[Foo say]
+0000000000000060 (__DATA,__objc_const) non-external l_OBJC_METACLASS_RO_$_Foo
+00000000000000a8 (__DATA,__objc_const) non-external l_OBJC_$_INSTANCE_METHODS_Foo
+00000000000000c8 (__DATA,__objc_const) non-external l_OBJC_CLASS_RO_$_Foo
+0000000000000110 (__DATA,__objc_data) external _OBJC_METACLASS_$_Foo
+0000000000000138 (__DATA,__objc_data) external _OBJC_CLASS_$_Foo
+```
+因为 undefined 符号表示该文件类未实现的，所以在目标文件和  Fundation framework 动态库做链接处理时，链接器会尝试解析所有的 undefined 符号。
+
+链接器通过动态库解析成符号会记录是通过哪个动态库解析的，路径也会一起记录。对比下 a.out 符号表看看是怎么解析符号的。
+```
+xcrun nm -nm a.out
+```
+
+```
+                 (undefined) external _NSLog (from Foundation)
+                 (undefined) external _OBJC_CLASS_$_NSObject (from CoreFoundation)
+                 (undefined) external _OBJC_METACLASS_$_NSObject (from CoreFoundation)
+                 (undefined) external ___CFConstantStringClassReference (from CoreFoundation)
+                 (undefined) external __objc_empty_cache (from libobjc)
+                 (undefined) external _objc_autoreleasePoolPop (from libobjc)
+                 (undefined) external _objc_autoreleasePoolPush (from libobjc)
+                 (undefined) external _objc_msgSend (from libobjc)
+                 (undefined) external dyld_stub_binder (from libSystem)
+0000000100000000 (__TEXT,__text) [referenced dynamically] external __mh_execute_header
+0000000100000e90 (__TEXT,__text) external _main
+0000000100000f10 (__TEXT,__text) non-external -[Foo say]
+0000000100001130 (__DATA,__objc_data) external _OBJC_METACLASS_$_Foo
+0000000100001158 (__DATA,__objc_data) external _OBJC_CLASS_$_Foo
+```
+看看哪些 undefined 的符号，有了更多信息，可以知道在哪个动态库能够找到。
+
+通过 otool 可以找到所需库在哪
+```
+xcrun otool -L a.out
+```
+
+```
+a.out:
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 1349.25.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1238.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 1348.28.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+```
+libSystem 里有很多我们熟悉的lib
+* libdispatch：GCD
+* libsystem_c：C语言库
+* libsystem_blocks：Block
+* libcommonCrypto：加密，比如md5
+
+dylib 这种格式的表示是动态链接的，编译的时候不会被编译到执行文件中，在程序执行的时候才 link，这样就不用算到包的大小里，而且也能够不更新执行程序就能够更新库。
+
+打印什么库被加载了
+```
+(export DYLD_PRINT_LIBRARIES=; ./a.out )
+```
+
+```
+dyld: loaded: /Users/didi/Downloads/./a.out
+dyld: loaded: /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation
+dyld: loaded: /usr/lib/libSystem.B.dylib
+dyld: loaded: /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation
+...
+```
+数数还挺多的，因为 Fundation 还会依赖一些其它的动态库，其它的库还会再依赖更多的库，这样相互依赖的符号会很多，需要处理的时间也会比较长，这里系统上的动态链接器会使用共享缓存，共享缓存在 /var/db/dyld/。当加载 Mach-O 文件时动态链接器会先检查共享内存是否有。每个进程都会在自己地址空间映射这些共享缓存，这样可以优化启动速度。
+
+动态链接器的作用顺序是怎么样的呢，可以先看看 Mike Ash 写的这篇关于 dyld 的博客： [Dynamic Linking On OS X](https://www.mikeash.com/pyblog/friday-qa-2012-11-09-dyld-dynamic-linking-on-os-x.html)
+
+dyld 做了些什么事
+* kernel 做启动程序初始准备，开始由dyld负责。
+* 基于非常简单的原始栈为 kernel 设置进程来启动自身。
+* 使用共享缓存来处理递归依赖带来的性能问题，ImageLoader 会读取二进制文件，其中包含了我们的类，方法等各种符号。
+* 立即绑定 non-lazy 的符号并设置用于 lazy bind 的必要表，将这些库 link 到执行文件里。
+* 为可执行文件运行静态初始化。
+* 设置参数到可执行文件的 main 函数并调用它。
+* 在执行期间，通过绑定符号处理对 lazily-bound 符号存根的调用提供 runtime 动态加载服务（通过 dl*() 这个API），并为gdb和其它调试器提供钩子以获得关键信息。runtime  会调用 map_images 做解析和处理，load_images 来调用 call_load_methods 方法遍历所有加载了的 Class，按照继承层级依次调用  +load 方法。
+* 在 mian 函数返回后运行 static terminator。
+* 在某些情况下，一旦 main 函数返回，就需要调用 libSystem 的 _exit。
+
+dyld 是开源的： [GitHub - opensource-apple/dyld](https://github.com/opensource-apple/dyld)
+
+还可以看看苹果的 WWDC 视频 [WWDC 2016 Session 406](https://developer.apple.com/videos/play/wwdc2016/406/) 里讲解对启动进行优化。
 
 ## 附：安装编译 LLVM
 ### 多种获取方式
@@ -664,3 +1069,8 @@ mkdir build
 cmake /path/to/llvm/source
 cmake --build .
 ```
+
+## 附：其它编译工具
+### js写的C++解释器JSCPP
+适合学生学习时能够方便的在浏览器里直接编c++程序。项目地址：[GitHub - felixhao28/JSCPP: A simple C++ interpreter written in JavaScript](https://github.com/felixhao28/JSCPP)
+
