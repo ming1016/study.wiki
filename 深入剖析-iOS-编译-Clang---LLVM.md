@@ -1,4 +1,5 @@
 # 深入剖析 iOS 编译 Clang / LLVM
+[TOC]
 ## 前言
 2000年，伊利诺伊大学厄巴纳－香槟分校（University of Illinois at Urbana-Champaign 简称UIUC）这所享有世界声望的一流公立研究型大学的 Chris Lattner（他的 twitter [@clattner_llvm](https://twitter.com/clattner_llvm) ） 开发了一个叫作 Low Level Virtual Machine 的编译器开发工具套件，后来涉及范围越来越大，可以用于常规编译器，JIT编译器，汇编器，调试器，静态分析工具等一系列跟编程语言相关的工作，于是就把简称 LLVM 这个简称作为了正式的名字。Chris Lattner 后来又开发了 Clang，使得 LLVM 直接挑战 GCC 的地位。2012年，LLVM 获得美国计算机学会 ACM 的软件系统大奖，和 UNIX，WWW，TCP/IP，Tex，JAVA 等齐名。
 
@@ -207,40 +208,40 @@ rootObject = 3EE311301C4E1F0800103FA3 /* Project object */;
 然后根据这个 ID 找到 main 工程的定义。
 ```
 /* Begin PBXProject section */
-          3EE311301C4E1F0800103FA3 /* Project object */ = {
-               isa = PBXProject;
-               ...
+		3EE311301C4E1F0800103FA3 /* Project object */ = {
+			isa = PBXProject;
+			...
 /* End PBXProject section */
 ```
 在 targets 里会指向各个 taget 的定义
 ```
 targets = (
-     3EE311371C4E1F0800103FA3 /* GCDFetchFeed */,
-     3EE311501C4E1F0800103FA3 /* GCDFetchFeedTests */,
-     3EE3115B1C4E1F0800103FA3 /* GCDFetchFeedUITests */,
+	3EE311371C4E1F0800103FA3 /* GCDFetchFeed */,
+	3EE311501C4E1F0800103FA3 /* GCDFetchFeedTests */,
+	3EE3115B1C4E1F0800103FA3 /* GCDFetchFeedUITests */,
 );
 ```
 顺着这些 ID 就能够找到更详细的定义地方。比如我们通过 GCDFetchFeed 这个 target 的 ID 找到定义如下：
 ```
 3EE311371C4E1F0800103FA3 /* GCDFetchFeed */ = {
-     isa = PBXNativeTarget;
-     buildConfigurationList = 3EE311651C4E1F0800103FA3 /* configuration list for PBXNativeTarget "GCDFetchFeed"
-     buildPhases = (
-          9527AA01F4AAE11E18397E0C /* Check Pods st.lock */,
-          3EE311341C4E1F0800103FA3 /* Sources */,
-          3EE311351C4E1F0800103FA3 /* Frameworks */,
-          3EE311361C4E1F0800103FA3 /* Resources */,
-          C3DDA7C46C0308459A18B7D9 /* Embed Pods Frameworks
-          DD33A716222617FAB49F1472 /* Copy Pods Resources
-     );
-     buildRules = (
-     );
-     dependencies = (
-     );
-     name = GCDFetchFeed;
-     productName = GCDFetchFeed;
-     productReference = 3EE311381C4E1F0800103FA3 /* chFeed.app */;
-     productType = "com.apple.product-type.application";
+	isa = PBXNativeTarget;
+	buildConfigurationList = 3EE311651C4E1F0800103FA3 /* configuration list for PBXNativeTarget "GCDFetchFeed" 
+	buildPhases = (
+		9527AA01F4AAE11E18397E0C /* Check Pods st.lock */,
+		3EE311341C4E1F0800103FA3 /* Sources */,
+		3EE311351C4E1F0800103FA3 /* Frameworks */,
+		3EE311361C4E1F0800103FA3 /* Resources */,
+		C3DDA7C46C0308459A18B7D9 /* Embed Pods Frameworks 
+		DD33A716222617FAB49F1472 /* Copy Pods Resources 
+	);
+	buildRules = (
+	);
+	dependencies = (
+	);
+	name = GCDFetchFeed;
+	productName = GCDFetchFeed;
+	productReference = 3EE311381C4E1F0800103FA3 /* chFeed.app */;
+	productType = "com.apple.product-type.application";
 };
 ```
 这个里面又有更多的 ID 可以得到更多的定义，其中 buildConfigurationList 指向了可用的配置项，包含 Debug 和 Release。可以看到还有 buildPhases，buildRules 和 dependencies 都能够通过这里索引找到更详细的定义。
@@ -284,10 +285,10 @@ clang static analyzer 提供了很多辅助方法，比如 SVal.dump()，MemRegi
 ```c
 int main()
 {
-     int a;
-     int b = 10;
-     a = b;
-     return a;
+	int a;
+	int b = 10;
+	a = b;
+	return a;
 }
 ```
 对应的 AST 以及 CFG
@@ -317,10 +318,10 @@ TranslationUnitDecl 0xc75b450 <<invalid sloc>> <invalid sloc>
 #----------------CFG-------------------
 # clang -cc1 -analyze -analyzer-checker=debug.DumpCFG
 int main()
-[B2 (ENTRY)]
+ [B2 (ENTRY)]
    Succs (1): B1
 
-[B1]
+ [B1]
    1: int a;
    2: 10
    3: int b = 10;
@@ -334,7 +335,7 @@ int main()
    Preds (1): B2
    Succs (1): B0
 
-[B0 (EXIT)]
+ [B0 (EXIT)]
    Preds (1): B1
 ```
 CFG 将程序拆得更细，能够将执行的过程表现的更直观些，为了避免路径爆炸，函数 inline 的条件会设置的比较严格，函数 CFG 块多时不会进行 inline 分析，模拟栈深度超过一定值不会进行 inline 分析，这个默认是5。
@@ -366,9 +367,9 @@ FOUNDATION_EXPORT void NSLog(NSString *format, ...) NS_FORMAT_FUNCTION(1,2) NS_N
 // Marks APIs which format strings by taking a format string and optional varargs as arguments
 #if !defined(NS_FORMAT_FUNCTION)
     #if (__GNUC__*10+__GNUC_MINOR__ >= 42) && (TARGET_OS_MAC || TARGET_OS_EMBEDDED)
-     #define NS_FORMAT_FUNCTION(F,A) __attribute__((format(__NSString__, F, A)))
+	#define NS_FORMAT_FUNCTION(F,A) __attribute__((format(__NSString__, F, A)))
     #else
-     #define NS_FORMAT_FUNCTION(F,A)
+	#define NS_FORMAT_FUNCTION(F,A)
     #endif
 #endif
 ```
@@ -414,20 +415,20 @@ static inline void rac_executeCleanupBlock (__strong rac_cleanupBlock_t *block) 
 这样可以在就可以很方便的把需要成对出现的代码写在一起了。同样可以在 Reactive Cocoa 看到其使用
 ```objective-c
 if (property != NULL) {
-          rac_propertyAttributes *attributes = rac_copyPropertyAttributes(property);
-          if (attributes != NULL) {
-               @onExit {
-                    free(attributes);
-               };
+		rac_propertyAttributes *attributes = rac_copyPropertyAttributes(property);
+		if (attributes != NULL) {
+			@onExit {
+				free(attributes);
+			};
 
-               BOOL isObject = attributes->objectClass != nil || strstr(attributes->type, @encode(id)) == attributes->type;
-               BOOL isProtocol = attributes->objectClass == NSClassFromString(@"Protocol");
-               BOOL isBlock = strcmp(attributes->type, @encode(void(^)())) == 0;
-               BOOL isWeak = attributes->weak;
+			BOOL isObject = attributes->objectClass != nil || strstr(attributes->type, @encode(id)) == attributes->type;
+			BOOL isProtocol = attributes->objectClass == NSClassFromString(@"Protocol");
+			BOOL isBlock = strcmp(attributes->type, @encode(void(^)())) == 0;
+			BOOL isWeak = attributes->weak;
 
-               shouldAddDeallocObserver = isObject && isWeak && !isBlock && !isProtocol;
-          }
-     }
+			shouldAddDeallocObserver = isObject && isWeak && !isBlock && !isProtocol;
+		}
+	}
 ```
 可以看出 attributes 的设置和释放都在一起使得代码的可读性得到了提高。
 
@@ -643,10 +644,10 @@ xcrun clang -S -o - test.c | open -f
 ```
 输出的结果里 . 开头的行是汇编指令不是汇编代码，其它的都是汇编代码。先看看前几行
 ```assembly
-.section     __TEXT,__text,regular,pure_instructions
+.section	__TEXT,__text,regular,pure_instructions
 .macosx_version_min 10, 12
-.globl     _main
-.align     4, 0x90
+.globl	_main
+.align	4, 0x90
 ```
 .section 指令指定接下来执行哪一个段。
 
@@ -657,17 +658,17 @@ xcrun clang -S -o - test.c | open -f
 看看接下来的 main 函数头部部分
 ```
 _main:                                  ## @main
-     .cfi_startproc
+	.cfi_startproc
 ## BB#0:
-     pushq     %rbp
+	pushq	%rbp
 Ltmp0:
-     .cfi_def_cfa_offset 16
+	.cfi_def_cfa_offset 16
 Ltmp1:
-     .cfi_offset %rbp, -16
-     movq     %rsp, %rbp
+	.cfi_offset %rbp, -16
+	movq	%rsp, %rbp
 Ltmp2:
-     .cfi_def_cfa_register %rbp
-     subq     $32, %rsp
+	.cfi_def_cfa_register %rbp
+	subq	$32, %rsp
 ```
 _main 是函数开始的地址，二进制文件会有这个位置的引用。
 
@@ -683,18 +684,18 @@ subq $32, %rsp 会将栈指针移动 32 个字节，就是函数调用的位置�
 
 再看看 printf()
 ```
-leaq     L_.str(%rip), %rax
-movl     $0, -4(%rbp)
-movl     %edi, -8(%rbp)
-movq     %rsi, -16(%rbp)
-movq     %rax, %rdi
-movb     $0, %al
-callq     _printf
+leaq	L_.str(%rip), %rax
+movl	$0, -4(%rbp)
+movl	%edi, -8(%rbp)
+movq	%rsi, -16(%rbp)
+movq	%rax, %rdi
+movb	$0, %al
+callq	_printf
 ```
 leap 会将 L_.str 这个指针加载到 rax 寄存器里。可以看看 L_.str 的定义
 ```
 L_.str:                                 ## @.str
-     .asciz     "hi there\n"
+	.asciz	"hi there\n"
 ```
 这个就是我们代码文件里定义的那个字符串。
 
@@ -706,23 +707,23 @@ printf() 是个可变参数的函数，按照 ABI 调用约定存储参数的寄
 
 接下来看看返回和函数的结束
 ```
-xorl     %ecx, %ecx
-movl     %eax, -20(%rbp)         ## 4-byte Spill
-movl     %ecx, %eax
-addq     $32, %rsp
-popq     %rbp
+xorl	%ecx, %ecx
+movl	%eax, -20(%rbp)         ## 4-byte Spill
+movl	%ecx, %eax
+addq	$32, %rsp
+popq	%rbp
 retq
 .cfi_endproc
 ```
-xorl     %ecx, %ecx 相当于将 ecx 寄存器设置为0。ABI 约定 eax 寄存器用来保存函数返回值，拷贝 ecx 到 eax 中，这样 main() 返回值就是0。
+xorl	%ecx, %ecx 相当于将 ecx 寄存器设置为0。ABI 约定 eax 寄存器用来保存函数返回值，拷贝 ecx 到 eax 中，这样 main() 返回值就是0。
 
 函数执行完会恢复堆栈指针，前面是 subq 32 是把 rsp 下移32字节，addq 就是上移归位。然后把 rbp 的值从栈里 pop 出来。ret 会读取出栈返回的地址，.cfi_endproc 和 .cfi_startproc 配对标记结束。
 
 接下来是字符串输出
 ```
-     .section     __TEXT,__cstring,cstring_literals
+	.section	__TEXT,__cstring,cstring_literals
 L_.str:                                 ## @.str
-     .asciz     "hi there\n"
+	.asciz	"hi there\n"
 
 .subsections_via_symbols
 ```
@@ -736,16 +737,16 @@ xcrun size -x -l -m a.out
 ```
 Segment __PAGEZERO: 0x100000000 (vmaddr 0x0 fileoff 0)
 Segment __TEXT: 0x1000 (vmaddr 0x100000000 fileoff 0)
-     Section __text: 0x34 (addr 0x100000f50 offset 3920)
-     Section __stubs: 0x6 (addr 0x100000f84 offset 3972)
-     Section __stub_helper: 0x1a (addr 0x100000f8c offset 3980)
-     Section __cstring: 0xa (addr 0x100000fa6 offset 4006)
-     Section __unwind_info: 0x48 (addr 0x100000fb0 offset 4016)
-     total 0xa6
+	Section __text: 0x34 (addr 0x100000f50 offset 3920)
+	Section __stubs: 0x6 (addr 0x100000f84 offset 3972)
+	Section __stub_helper: 0x1a (addr 0x100000f8c offset 3980)
+	Section __cstring: 0xa (addr 0x100000fa6 offset 4006)
+	Section __unwind_info: 0x48 (addr 0x100000fb0 offset 4016)
+	total 0xa6
 Segment __DATA: 0x1000 (vmaddr 0x100001000 fileoff 4096)
-     Section __nl_symbol_ptr: 0x10 (addr 0x100001000 offset 4096)
-     Section __la_symbol_ptr: 0x8 (addr 0x100001010 offset 4112)
-     total 0x18
+	Section __nl_symbol_ptr: 0x10 (addr 0x100001000 offset 4096)
+	Section __la_symbol_ptr: 0x8 (addr 0x100001010 offset 4112)
+	total 0x18
 Segment __LINKEDIT: 0x1000 (vmaddr 0x100002000 fileoff 8192)
 total 0x100003000
 ```
@@ -762,7 +763,7 @@ __TEXT segment 包含被执行的代码以只读和可执行的方式映射。
 * __const 不可变的常量。
 
 __DATA segment 以可读写和不可执行的方式映射，里面是会被更改的数据。
-* __nl_symbol_ptr 非延迟指针。可执行文件加载同时加载。
+* __nl_symbol_ptr 非延迟指针。可执行文件加载同时加载。 
 * __la_symbol_ptr 延迟符号指针。延迟用于可执行文件中调用未定义的函数，可执行文件里没有包含的函数会延迟加载。
 * __const 需要重定向的常量，例如 char * const c = “foo”; c指针指向可变的数据。
 * __bss 不用初始化的静态变量，例如 static int i; ANSI C 标准规定静态变量必须设置为0。运行时静态变量的值是可修改的。
@@ -779,10 +780,10 @@ xcrun otool -s __TEXT __text a.out
 ```
 a.out:
 Contents of (__TEXT,__text) section
-0000000100000f50     55 48 89 e5 48 83 ec 20 48 8d 05 47 00 00 00 c7
-0000000100000f60     45 fc 00 00 00 00 89 7d f8 48 89 75 f0 48 89 c7
-0000000100000f70     b0 00 e8 0d 00 00 00 31 c9 89 45 ec 89 c8 48 83
-0000000100000f80     c4 20 5d c3
+0000000100000f50	55 48 89 e5 48 83 ec 20 48 8d 05 47 00 00 00 c7 
+0000000100000f60	45 fc 00 00 00 00 89 7d f8 48 89 75 f0 48 89 c7 
+0000000100000f70	b0 00 e8 0d 00 00 00 31 c9 89 45 ec 89 c8 48 83 
+0000000100000f80	c4 20 5d c3 
 ```
 这个返回的内容很难读，加个 - v  就可以查看反汇编代码了， -s __TEXT __text 有个缩写 -t
 ```
@@ -793,22 +794,22 @@ xcrun otool -v -t a.out
 a.out:
 (__TEXT,__text) section
 _main:
-0000000100000f50     pushq     %rbp
-0000000100000f51     movq     %rsp, %rbp
-0000000100000f54     subq     $0x20, %rsp
-0000000100000f58     leaq     0x47(%rip), %rax
-0000000100000f5f     movl     $0x0, -0x4(%rbp)
-0000000100000f66     movl     %edi, -0x8(%rbp)
-0000000100000f69     movq     %rsi, -0x10(%rbp)
-0000000100000f6d     movq     %rax, %rdi
-0000000100000f70     movb     $0x0, %al
-0000000100000f72     callq     0x100000f84
-0000000100000f77     xorl     %ecx, %ecx
-0000000100000f79     movl     %eax, -0x14(%rbp)
-0000000100000f7c     movl     %ecx, %eax
-0000000100000f7e     addq     $0x20, %rsp
-0000000100000f82     popq     %rbp
-0000000100000f83     retq
+0000000100000f50	pushq	%rbp
+0000000100000f51	movq	%rsp, %rbp
+0000000100000f54	subq	$0x20, %rsp
+0000000100000f58	leaq	0x47(%rip), %rax
+0000000100000f5f	movl	$0x0, -0x4(%rbp)
+0000000100000f66	movl	%edi, -0x8(%rbp)
+0000000100000f69	movq	%rsi, -0x10(%rbp)
+0000000100000f6d	movq	%rax, %rdi
+0000000100000f70	movb	$0x0, %al
+0000000100000f72	callq	0x100000f84
+0000000100000f77	xorl	%ecx, %ecx
+0000000100000f79	movl	%eax, -0x14(%rbp)
+0000000100000f7c	movl	%ecx, %eax
+0000000100000f7e	addq	$0x20, %rsp
+0000000100000f82	popq	%rbp
+0000000100000f83	retq
 ```
 看起来是不是很熟悉，和前面的编译时差不多，不同的就是没有汇编指令。
 
@@ -872,8 +873,8 @@ Section
     nreloc 0
       type S_REGULAR
 attributes PURE_INSTRUCTIONS SOME_INSTRUCTIONS
-reserved1 0
-reserved2 0
+ reserved1 0
+ reserved2 0
 ```
 addr 的值表示代码的位置地址，在上面反汇编的代码里可以看到地址是一样的，offset 表示在文件中的偏移量。
 
@@ -960,7 +961,7 @@ xcrun nm -nm SayHi.o
 ```
 * _OBJC_CLASS_$_Foo 表示 Foo 的 OC 符号。
 * (undefined) external 表示未实现非私有，如果是私有就是 non-external。
-* external _main 表示 main() 函数，处理 0 地址，将要到 __TEXT,__text section
+* external _main 表示 main() 函数，处理 0 地址，将要到 __TEXT,__text section 
 
 再看看 Foo
 ```
@@ -1012,10 +1013,10 @@ xcrun otool -L a.out
 
 ```
 a.out:
-     /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 1349.25.0)
-     /usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1238.0.0)
-     /System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 1348.28.0)
-     /usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
+	/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation (compatibility version 300.0.0, current version 1349.25.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1238.0.0)
+	/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 1348.28.0)
+	/usr/lib/libobjc.A.dylib (compatibility version 1.0.0, current version 228.0.0)
 ```
 libSystem 里有很多我们熟悉的lib
 * libdispatch：GCD
@@ -1063,11 +1064,21 @@ dyld 是开源的： [GitHub - opensource-apple/dyld](https://github.com/opensou
 * 官网：http://releases.llvm.org/download.html
 * svn
 ```
+先下载LLVM
 svn co http://llvm.org/svn/llvm-project/llvm/trunk llvm
+
+在LLVM的tools目录下下载Clang
 cd llvm/tools
 svn co http://llvm.org/svn/llvm-project/cfe/trunk clang
+
+在LLVM的projects目录下下载compiler-rt，Libomp，libcxx，libcxxabi
 cd ../projects
 svn co http://llvm.org/svn/llvm-project/compiler-rt/trunk compiler-rt
+svn co http://llvm.org/svn/llvm-project/openmp/trunk openmp
+svn co http://llvm.org/svn/llvm-project/libcxx/trunk libcxx
+svn co http://llvm.org/svn/llvm-project/libcxxabi/trunk libcxxabi
+
+在Clang的tools下安装extra工具
 cd ../tools/clang/tools
 svn co http://llvm.org/svn/llvm-project/clang-tools-extra/trunk extra
 ```
@@ -1100,6 +1111,4 @@ cmake --build .
 * http://www.aosabook.org/en/llvm.html
 * [GitHub - loarabia/Clang-tutorial: A collection of code samples showing usage of clang and llvm as a library](https://github.com/loarabia/Clang-tutorial)
 * [Using an external Xcode Clang Static Analyzer binary, with additional checks - Stack Overflow](http://stackoverflow.com/questions/3297986/using-an-external-xcode-clang-static-analyzer-binary-with-additional-checks)
-
-
 
