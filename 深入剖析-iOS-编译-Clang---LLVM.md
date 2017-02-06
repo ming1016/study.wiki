@@ -1,5 +1,4 @@
 # 深入剖析 iOS 编译 Clang / LLVM
-[TOC]
 ## 前言
 2000年，伊利诺伊大学厄巴纳－香槟分校（University of Illinois at Urbana-Champaign 简称UIUC）这所享有世界声望的一流公立研究型大学的 Chris Lattner（他的 twitter [@clattner_llvm](https://twitter.com/clattner_llvm) ） 开发了一个叫作 Low Level Virtual Machine 的编译器开发工具套件，后来涉及范围越来越大，可以用于常规编译器，JIT编译器，汇编器，调试器，静态分析工具等一系列跟编程语言相关的工作，于是就把简称 LLVM 这个简称作为了正式的名字。Chris Lattner 后来又开发了 Clang，使得 LLVM 直接挑战 GCC 的地位。2012年，LLVM 获得美国计算机学会 ACM 的软件系统大奖，和 UNIX，WWW，TCP/IP，Tex，JAVA 等齐名。
 
@@ -341,6 +340,13 @@ int main()
 CFG 将程序拆得更细，能够将执行的过程表现的更直观些，为了避免路径爆炸，函数 inline 的条件会设置的比较严格，函数 CFG 块多时不会进行 inline 分析，模拟栈深度超过一定值不会进行 inline 分析，这个默认是5。
 
 在MRC使用的是CFG这样的执行路径模拟，ARC就没有了，举个例子，没有全部条件都返回，CFG就会报错，而AST就不会。
+
+官方 AST 相关文档
+* http://clang.llvm.org/docs/Tooling.html
+* http://clang.llvm.org/docs/IntroductionToTheClangAST.html
+* http://clang.llvm.org/docs/RAVFrontendAction.html
+* http://clang.llvm.org/docs/LibTooling.html
+* http://clang.llvm.org/docs/LibASTMatchers.html
 
 ## CodeGen 生成 IR 代码
 将语法树翻译成 LLVM IR 中间代码，做为 LLVM Backend 输入的桥接语言。这样做的好处在前言里也提到了，方便 LLVM Backend 给多语言做相同的优化，做到语言无关。
@@ -1053,6 +1059,23 @@ dyld 做了些什么事
 * 在 mian 函数返回后运行 static terminator。
 * 在某些情况下，一旦 main 函数返回，就需要调用 libSystem 的 _exit。
 
+查看运行时的调用 map_images 和 调用 +load 方法的相关 runtime 处理可以通过 RetVal 的可debug 的 objc/runtime [RetVal/objc-runtime: objc runtime 706](https://github.com/RetVal/objc-runtime) 来进行断点查看调用的 runtime 方法具体实现。在 debug-objc 下创建一个类，在 +load 方法里断点查看走到这里调用的堆栈如下：
+
+```
+0  +[someclass load]
+1  call_class_loads()
+2  ::call_load_methods
+3  ::load_images(const char *path __unused, const struct mach_header *mh)
+4  dyld::notifySingle(dyld_image_states, ImageLoader const*, ImageLoader::InitializerTimingList*)
+11 _dyld_start
+```
+
+在  load_images 方法里断点 p path 可以打印出所有加载的动态链接库，这个方法的 hasLoadMethods 用于快速判断是否有 +load 方法。
+
+prepare_load_methods 这个方法会获取所有类的列表然后收集其中的 +load 方法，在代码里可以发现 Class 的 +load 是先执行的，然后执行 Category 的。为什么这样做，原因可以通过 prepare_load_methods 这个方法看出，在遍历 Class 的 +load 方法时会执行 schedule_class_load 这个方法，这个方法会递归到根节点来满足 Class 收集完整关系树的需求。
+
+最后 call_load_methods 会创建一个 autoreleasePool 使用函数指针来动态调用类和 Category 的 +load 方法。
+
 dyld 是开源的： [GitHub - opensource-apple/dyld](https://github.com/opensource-apple/dyld)
 
 还可以看看苹果的 WWDC 视频 [WWDC 2016 Session 406](https://developer.apple.com/videos/play/wwdc2016/406/) 里讲解对启动进行优化。
@@ -1071,10 +1094,9 @@ svn co http://llvm.org/svn/llvm-project/llvm/trunk llvm
 cd llvm/tools
 svn co http://llvm.org/svn/llvm-project/cfe/trunk clang
 
-在LLVM的projects目录下下载compiler-rt，Libomp，libcxx，libcxxabi
+在LLVM的projects目录下下载compiler-rt，libcxx，libcxxabi
 cd ../projects
 svn co http://llvm.org/svn/llvm-project/compiler-rt/trunk compiler-rt
-svn co http://llvm.org/svn/llvm-project/openmp/trunk openmp
 svn co http://llvm.org/svn/llvm-project/libcxx/trunk libcxx
 svn co http://llvm.org/svn/llvm-project/libcxxabi/trunk libcxxabi
 
@@ -1095,11 +1117,18 @@ git clone http://llvm.org/git/clang-tools-extra.git
 
 ### 安装
 ```
+brew install gcc
 brew install cmake
 mkdir build
+cd build
 cmake /path/to/llvm/source
 cmake --build .
 ```
+
+接下来可以看看 LLVM 的官方教程如何实现一个自己的编程语Kaleidoscope。 [LLVM Tutorial: Table of Contents — LLVM 5 documentation](http://llvm.org/docs/tutorial/index.html)
+
+这里有个使用swift的实现的系列教程
+[Building a Compiler in Swift with LLVM](https://harlanhaskins.com/2017/01/08/building-a-compiler-with-swift-in-llvm-part-1-introduction-and-the-lexer.html)
 
 ## 附：其它编译工具
 ### js写的C++解释器JSCPP
