@@ -1,4 +1,3 @@
-# 深入剖析 iOS 编译 Clang / LLVM
 ## 前言
 2000年，伊利诺伊大学厄巴纳－香槟分校（University of Illinois at Urbana-Champaign 简称UIUC）这所享有世界声望的一流公立研究型大学的 Chris Lattner（他的 twitter [@clattner_llvm](https://twitter.com/clattner_llvm) ） 开发了一个叫作 Low Level Virtual Machine 的编译器开发工具套件，后来涉及范围越来越大，可以用于常规编译器，JIT编译器，汇编器，调试器，静态分析工具等一系列跟编程语言相关的工作，于是就把简称 LLVM 这个简称作为了正式的名字。Chris Lattner 后来又开发了 Clang，使得 LLVM 直接挑战 GCC 的地位。2012年，LLVM 获得美国计算机学会 ACM 的软件系统大奖，和 UNIX，WWW，TCP/IP，Tex，JAVA 等齐名。
 
@@ -51,7 +50,17 @@ clang -ccc-print-phases main.m
 5: linker, {4}, image
 6: bind-arch, "x86_64", {5}, image
 ```
-这样能够了解到过程和重要的信息。想看清clang的全部过程，可以先通过-E查看clang在预处理处理这步做了什么。
+这样能够了解到过程和重要的信息。
+查看oc的c实现可以使用如下命令
+```
+clang -rewrite-objc main.m
+```
+查看操作内部命令，可以使用 -### 命令
+```
+clang -### main.m -o main
+```
+
+想看清clang的全部过程，可以先通过-E查看clang在预处理处理这步做了什么。
 ```
 clang -E main.m
 ```
@@ -251,6 +260,99 @@ targets = (
 可以在 [llvm/clang/ Source Tree - Woboq Code Browser](https://code.woboq.org/llvm/clang/) 上查看 Clang 的代码。
 
 Youtube上一个教程：[The Clang AST - a Tutorial - YouTube](https://www.youtube.com/watch?time_continue=280&v=VqCkCDFLSsc)
+
+静态分析前会对源代码分词成 Token，这个过程称为词法分析（Lexical Analysis），在 [TokensKind.def](https://opensource.apple.com//source/lldb/lldb-69/llvm/tools/clang/include/clang/Basic/TokenKinds.def) 里有 Clang 定义的所有 Token。通过下面的命令可以输出所有 token 和所在文件具体位置
+```
+clang -fmodules -E -Xclang -dump-tokens main.m
+``` 
+结果如下
+```
+annot_module_include '#import <Fo'		Loc=<main.m:2:1>
+int 'int'	 [StartOfLine]	Loc=<main.m:5:1>
+identifier 'main'	 [LeadingSpace]	Loc=<main.m:5:5>
+l_paren '('		Loc=<main.m:5:9>
+r_paren ')'		Loc=<main.m:5:10>
+l_brace '{'	 [LeadingSpace]	Loc=<main.m:5:12>
+at '@'	 [StartOfLine] [LeadingSpace]	Loc=<main.m:6:5>
+identifier 'autoreleasepool'		Loc=<main.m:6:6>
+l_brace '{'	 [LeadingSpace]	Loc=<main.m:6:22>
+identifier 'NSString'	 [StartOfLine] [LeadingSpace]	Loc=<main.m:7:9>
+star '*'	 [LeadingSpace]	Loc=<main.m:7:18>
+identifier 'a'		Loc=<main.m:7:19>
+equal '='	 [LeadingSpace]	Loc=<main.m:7:21>
+at '@'	 [LeadingSpace]	Loc=<main.m:7:23>
+string_literal '"aaa"'		Loc=<main.m:7:24>
+semi ';'		Loc=<main.m:7:29>
+identifier 'NSLog'	 [StartOfLine] [LeadingSpace]	Loc=<main.m:8:9>
+l_paren '('		Loc=<main.m:8:14>
+at '@'		Loc=<main.m:8:15>
+string_literal '"hi %@"'		Loc=<main.m:8:16>
+comma ','		Loc=<main.m:8:23>
+identifier 'a'		Loc=<main.m:8:24>
+r_paren ')'		Loc=<main.m:8:25>
+semi ';'		Loc=<main.m:8:26>
+r_brace '}'	 [StartOfLine] [LeadingSpace]	Loc=<main.m:9:5>
+return 'return'	 [StartOfLine] [LeadingSpace]	Loc=<main.m:10:5>
+numeric_constant '0'	 [LeadingSpace]	Loc=<main.m:10:12>
+semi ';'		Loc=<main.m:10:13>
+r_brace '}'	 [StartOfLine]	Loc=<main.m:11:1>
+eof ''		Loc=<main.m:11:2>
+```
+可以获得每个 token 的类型，值还有类似 StartOfLine 的位置类型和 Loc=<main.m:11:1> 这个样的具体位置。
+
+接着进行语法分析（Semantic Analysis）将 token 先按照语法组合成语义生成 VarDecl 节点，然后将这些节点按照层级关系构成抽象语法树 Abstract Syntax Tree (AST)。打印语法树的命令
+```
+clang -fmodules -fsyntax-only -Xclang -ast-dump main.m
+```
+输出结果
+```
+TranslationUnitDecl 0x7fa80f018ad0 <<invalid sloc>> <invalid sloc>
+|-TypedefDecl 0x7fa80f018fc8 <<invalid sloc>> <invalid sloc> implicit __int128_t '__int128'
+| `-BuiltinType 0x7fa80f018d20 '__int128'
+|-TypedefDecl 0x7fa80f019028 <<invalid sloc>> <invalid sloc> implicit __uint128_t 'unsigned __int128'
+| `-BuiltinType 0x7fa80f018d40 'unsigned __int128'
+|-TypedefDecl 0x7fa80f0190b8 <<invalid sloc>> <invalid sloc> implicit SEL 'SEL *'
+| `-PointerType 0x7fa80f019080 'SEL *'
+|   `-BuiltinType 0x7fa80f018f30 'SEL'
+|-TypedefDecl 0x7fa80f019198 <<invalid sloc>> <invalid sloc> implicit id 'id'
+| `-ObjCObjectPointerType 0x7fa80f019140 'id' imported
+|   `-ObjCObjectType 0x7fa80f019110 'id' imported
+|-TypedefDecl 0x7fa80f019278 <<invalid sloc>> <invalid sloc> implicit Class 'Class'
+| `-ObjCObjectPointerType 0x7fa80f019220 'Class'
+|   `-ObjCObjectType 0x7fa80f0191f0 'Class'
+|-ObjCInterfaceDecl 0x7fa80f0192c8 <<invalid sloc>> <invalid sloc> implicit Protocol
+|-TypedefDecl 0x7fa80f019618 <<invalid sloc>> <invalid sloc> implicit __NSConstantString 'struct __NSConstantString_tag'
+| `-RecordType 0x7fa80f019430 'struct __NSConstantString_tag'
+|   `-Record 0x7fa80f019390 '__NSConstantString_tag'
+|-TypedefDecl 0x7fa80f0196a8 <<invalid sloc>> <invalid sloc> implicit __builtin_ms_va_list 'char *'
+| `-PointerType 0x7fa80f019670 'char *'
+|   `-BuiltinType 0x7fa80f018b60 'char'
+|-TypedefDecl 0x7fa80f047978 <<invalid sloc>> <invalid sloc> implicit __builtin_va_list 'struct __va_list_tag [1]'
+| `-ConstantArrayType 0x7fa80f047920 'struct __va_list_tag [1]' 1 
+|   `-RecordType 0x7fa80f0197a0 'struct __va_list_tag'
+|     `-Record 0x7fa80f0196f8 '__va_list_tag'
+|-ImportDecl 0x7fa80f0486b0 <main.m:2:1> col:1 implicit Foundation
+|-FunctionDecl 0x7fa80f048738 <line:5:1, line:11:1> line:5:5 main 'int ()'
+| `-CompoundStmt 0x7fa80f393998 <col:12, line:11:1>
+|   |-ObjCAutoreleasePoolStmt 0x7fa80f393950 <line:6:5, line:9:5>
+|   | `-CompoundStmt 0x7fa80f393928 <line:6:22, line:9:5>
+|   |   |-DeclStmt 0x7fa80f3a3b38 <line:7:9, col:29>
+|   |   | `-VarDecl 0x7fa80f3a3580 <col:9, col:24> col:19 used a 'NSString *' cinit
+|   |   |   `-ObjCStringLiteral 0x7fa80f3a3648 <col:23, col:24> 'NSString *'
+|   |   |     `-StringLiteral 0x7fa80f3a3618 <col:24> 'char [4]' lvalue "aaa"
+|   |   `-CallExpr 0x7fa80f3938c0 <line:8:9, col:25> 'void'
+|   |     |-ImplicitCastExpr 0x7fa80f3938a8 <col:9> 'void (*)(id, ...)' <FunctionToPointerDecay>
+|   |     | `-DeclRefExpr 0x7fa80f3a3b50 <col:9> 'void (id, ...)' Function 0x7fa80f3a3670 'NSLog' 'void (id, ...)'
+|   |     |-ImplicitCastExpr 0x7fa80f3938f8 <col:15, col:16> 'id':'id' <BitCast>
+|   |     | `-ObjCStringLiteral 0x7fa80f393800 <col:15, col:16> 'NSString *'
+|   |     |   `-StringLiteral 0x7fa80f3a3bb8 <col:16> 'char [6]' lvalue "hi %@"
+|   |     `-ImplicitCastExpr 0x7fa80f393910 <col:24> 'NSString *' <LValueToRValue>
+|   |       `-DeclRefExpr 0x7fa80f393820 <col:24> 'NSString *' lvalue Var 0x7fa80f3a3580 'a' 'NSString *'
+|   `-ReturnStmt 0x7fa80f393980 <line:10:5, col:12>
+|     `-IntegerLiteral 0x7fa80f393960 <col:12> 'int' 0
+`-<undeserialized declarations>
+```
+TranslationUnitDecl 是根节点，表示一个源文件。Decl 表示一个声明，Expr 表示表达式，Literal 表示字面量是特殊的 Expr，Stmt 表示语句。
 
 clang 静态分析是通过建立分析引擎和 checkers 所组成的架构，这部分功能可以通过 clang —analyze 命令方式调用。clang static analyzer 分为 analyzer core 分析引擎和 checkers 两部分，所有 checker 都是基于底层分析引擎之上，通过分析引擎提供的功能能够编写新的 checker。
 
@@ -1076,6 +1178,8 @@ prepare_load_methods 这个方法会获取所有类的列表然后收集其中�
 
 最后 call_load_methods 会创建一个 autoreleasePool 使用函数指针来动态调用类和 Category 的 +load 方法。
 
+如果想了解 Cocoa 的 Fundation 库可以通过 [GNUStep](https://github.com/AaronYi/gnustep-base) 源码来学习。比如 NSNotificationCenter 发送通知是按什么顺序发送的可以查看 NSNotificationCenter.m 里的 addObserver 方法和 postNotification 方法，看看观察者是怎么添加的和怎么被遍历通知到的。
+
 dyld 是开源的： [GitHub - opensource-apple/dyld](https://github.com/opensource-apple/dyld)
 
 还可以看看苹果的 WWDC 视频 [WWDC 2016 Session 406](https://developer.apple.com/videos/play/wwdc2016/406/) 里讲解对启动进行优化。
@@ -1087,20 +1191,20 @@ dyld 是开源的： [GitHub - opensource-apple/dyld](https://github.com/opensou
 * 官网：http://releases.llvm.org/download.html
 * svn
 ```
-先下载LLVM
+先下载 LLVM
 svn co http://llvm.org/svn/llvm-project/llvm/trunk llvm
 
-在LLVM的tools目录下下载Clang
+在 LLVM 的 tools 目录下下载 Clang
 cd llvm/tools
 svn co http://llvm.org/svn/llvm-project/cfe/trunk clang
 
-在LLVM的projects目录下下载compiler-rt，libcxx，libcxxabi
+在 LLVM 的 projects 目录下下载 compiler-rt，libcxx，libcxxabi
 cd ../projects
 svn co http://llvm.org/svn/llvm-project/compiler-rt/trunk compiler-rt
 svn co http://llvm.org/svn/llvm-project/libcxx/trunk libcxx
 svn co http://llvm.org/svn/llvm-project/libcxxabi/trunk libcxxabi
 
-在Clang的tools下安装extra工具
+在 Clang 的 tools 下安装 extra 工具
 cd ../tools/clang/tools
 svn co http://llvm.org/svn/llvm-project/clang-tools-extra/trunk extra
 ```
@@ -1123,6 +1227,11 @@ mkdir build
 cd build
 cmake /path/to/llvm/source
 cmake --build .
+
+如果希望是 xcodeproject 方式 build 可以使用 -GXcode
+mkdir xcodeBuild
+cd xcodeBuild
+cmake cmake -GXcode /path/to/llvm/source
 ```
 
 接下来可以看看 LLVM 的官方教程如何实现一个自己的编程语Kaleidoscope。 [LLVM Tutorial: Table of Contents — LLVM 5 documentation](http://llvm.org/docs/tutorial/index.html)
