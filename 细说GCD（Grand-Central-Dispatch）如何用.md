@@ -7,7 +7,7 @@ GCD属于系统级的线程管理，在Dispatch queue中执行需要执行的任
 * 和operation queue一样都是基于队列的并发编程API，他们通过集中管理大家协同使用的线程池。
 * 公开的5个不同队列：运行在主线程中的main queue，3个不同优先级的后台队列（High Priority Queue，Default Priority Queue，Low Priority Queue），以及一个优先级更低的后台队列Background Priority Queue（用于I/O）
 * 可创建自定义队列：串行或并列队列。自定义一般放在Default Priority Queue和Main Queue里。
-* 操作是在多线程上还是单线程主要是看队列的类型和执行方法，并行队列异步执行才能在多线程，并行队列同步执行就只会在主线程执行了
+* 操作是在多线程上还是单线程主要是看队列的类型和执行方法，并行队列异步执行才能在多线程，并行队列同步执行就 -并行队列同步执行就只会在主线程执行了- （[TorchLennon](https://github.com/TorchLennon) 指出文中[错误](https://github.com/ming1016/study/issues/3)）只会在这个并行队列在队列中被分配的那个线程执行。
 
 ## 基本概念
 * 系统标准两个队列
@@ -40,7 +40,7 @@ dispatch_async(..., ^(block))
 # 队列（dispatch queue）
 * Serial：又叫private dispatch queues，同时只执行一个任务。Serial queue常用于同步访问特定的资源或数据。当你创建多个Serial queue时，虽然各自是同步，但serial queue之间是并发执行。
 * Main dispatch queue：全局可用的serial queue，在应用程序主线程上执行任务。
-* Concurrent：又叫global dispatch queue，可以并发的执行多个任务，但执行完成顺序是随机的。系统提供四个全局并发队列，这四个队列有着对应的优先级，用户是不能够创建全局队列的，只能获取。
+* Concurrent：又叫global dispatch queue，可以并发的执行多个任务，但执行完成顺序是随机的。系统提供四个全局并发队列，这四个队列有这对应的优先级，用户是不能够创建全局队列的，只能获取。
 
 ```objective-c
 dipatch_queue_t queue;
@@ -943,6 +943,15 @@ dispatch_queue_set_specific(_queue, kDispatchQueueSpecificKey, (__bridge void *)
     assert(currentSyncQueue != self && "inDatabase: was called reentrantly on the same queue, which would lead to a deadlock");
 }
 ```
+
+## DTCoreText使用GCD加快解析速度
+DTCoreText采用的是SAX解析，iOS自带了XML/HTML的解析引擎libxml，提供了两个解析接口，DOM解析和SAX解析，前者使用简单但是占用内存多，SAX解析由于不会返回一个dom树，采用的是查到一个标签比如<a>回调startElement方法碰到内容就回调_characters碰到类似</a>就回调endElement这样的方式。
+
+根据这种解析方式DTCoreText使用多线程解析能够更快的解析，DTHTMLAttributedStringBuilder使用三个dispatch_queue
+* _dataParsingQueue：解析html的
+* _treeBuildingQueue：生成dom树的
+* _stringAssemblyQueue：组装NSAttributeString的
+获取三个队列全部完成采用了dispatch_group的dispatch_group_wait这种阻塞同步方式来返回结果。
 
 # iOS系统版本新特性
 ## iOS8
