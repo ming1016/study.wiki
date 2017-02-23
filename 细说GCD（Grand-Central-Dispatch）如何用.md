@@ -7,7 +7,7 @@ GCD属于系统级的线程管理，在Dispatch queue中执行需要执行的任
 * 和operation queue一样都是基于队列的并发编程API，他们通过集中管理大家协同使用的线程池。
 * 公开的5个不同队列：运行在主线程中的main queue，3个不同优先级的后台队列（High Priority Queue，Default Priority Queue，Low Priority Queue），以及一个优先级更低的后台队列Background Priority Queue（用于I/O）
 * 可创建自定义队列：串行或并列队列。自定义一般放在Default Priority Queue和Main Queue里。
-* 操作是在多线程上还是单线程主要是看队列的类型和执行方法，并行队列异步执行才能在多线程，并行队列同步执行就 -并行队列同步执行就只会在主线程执行了- （[TorchLennon](https://github.com/TorchLennon) 指出文中[错误](https://github.com/ming1016/study/issues/3)）只会在这个并行队列在队列中被分配的那个线程执行。
+* 操作是在多线程上还是单线程主要是看队列的类型和执行方法，并行队列异步执行才能在多线程，并行队列同步执行就只会在这个并行队列在队列中被分配的那个线程执行。（[TorchLennon](https://github.com/TorchLennon) 指出先前文中此句一处[错误](https://github.com/ming1016/study/issues/3)）
 
 ## 基本概念
 * 系统标准两个队列
