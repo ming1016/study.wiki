@@ -1,3 +1,4 @@
+# 深入剖析 iOS 编译 Clang / LLVM
 ## 前言
 2000年，伊利诺伊大学厄巴纳－香槟分校（University of Illinois at Urbana-Champaign 简称UIUC）这所享有世界声望的一流公立研究型大学的 Chris Lattner（他的 twitter [@clattner_llvm](https://twitter.com/clattner_llvm) ） 开发了一个叫作 Low Level Virtual Machine 的编译器开发工具套件，后来涉及范围越来越大，可以用于常规编译器，JIT编译器，汇编器，调试器，静态分析工具等一系列跟编程语言相关的工作，于是就把简称 LLVM 这个简称作为了正式的名字。Chris Lattner 后来又开发了 Clang，使得 LLVM 直接挑战 GCC 的地位。2012年，LLVM 获得美国计算机学会 ACM 的软件系统大奖，和 UNIX，WWW，TCP/IP，Tex，JAVA 等齐名。
 
@@ -675,7 +676,7 @@ virtual bool VisitObjCMessageExpr(ObjCMessageExpr *E) {
 ## ClangPlugin
 通过自己写个插件，比如上面写的 LibTooling 的 clang 工具，可以将这个插件动态的加载到编译器中，对编译进行控制，可以在 LLVM 的这个目录下查看一些范例 llvm/tools/clang/tools
 
-动态化方案 DynamicCocoa 中就是使用了一个将 OC 源码转 JS 的插件来进行代码的转换，JSPatch 是直接手写 JS 而没有转换的过程，所以也就没有多出这一步，而鹅厂的OCS更猛，直接在端内写了个编译器。在 C 函数的调用上孙源有个 slides 可以看看： [Calling Conventions in Cocoa by sunnyxx](http://slides.com/sunnyxx/calling-conventions-in-cocoa#/) bang 也有篇文章： [如何动态调用 C 函数 «  bang’s blog](http://blog.cnbang.net/tech/3219/)  。
+动态化方案 DynamicCocoa 中就是使用了一个将 OC 源码转 JS 的插件来进行代码的转换，这里整理了些利用 clang 转 js 的库  [clangtojs资源 - Lmsgsendnilself](https://lmsgsendnilself.github.io/blog/2017/02/28/clangtojszi-yuan/) ，JSPatch 是直接手写 JS 而没有转换的过程，所以也就没有多出这一步，而鹅厂的OCS更猛，直接在端内写了个编译器。在 C 函数的调用上孙源有个 slides 可以看看： [Calling Conventions in Cocoa by sunnyxx](http://slides.com/sunnyxx/calling-conventions-in-cocoa#/) bang 也有篇文章： [如何动态调用 C 函数 «  bang’s blog](http://blog.cnbang.net/tech/3219/)  。
 
 这三个方案作者都分别写了文章详细说明其实现方案。
 * [JSPatch实现原理详解 «  bang’s blog](http://blog.cnbang.net/tech/2808/)
@@ -688,6 +689,36 @@ virtual bool VisitObjCMessageExpr(ObjCMessageExpr *E) {
 * 收集一些如何使用 clang 库的例子：[GitHub - loarabia/Clang-tutorial: A collection of code samples showing usage of clang and llvm as a library](https://github.com/loarabia/Clang-tutorial)
 * 在 Xcode 中添加 clang 静态分析自定义 checks： [Running the analyzer within Xcode](http://clang-analyzer.llvm.org/xcode.html)
 * 将 LLVM C 的 API 用 swift 来包装： [GitHub - harlanhaskins/LLVMSwift: A Swifty wrapper for the LLVM C API version 3.9.1](https://github.com/harlanhaskins/LLVMSwift)
+
+## Swift 编译流
+Swift 编译流和 Clang 一样都是编译前端，和 Clang 一样代码会被解析成语法数 AST，接下来会比 Clang 多一步，通过 SILGen 生成 SIL 这一次方便做些 Swift 特定的优化，SIL 会被传递给 IR 生成阶段生成 LLVM IR，最后由 LLVM 解决余下事情。看到这里大家肯定会好奇 swift 是如何与 C 和 OC 交互的比如系统底层的模块，这里就要提提 swift 的模块映射了（Module map），它调用 Clang 的模块，将其传入 Clang importer 中生成 AST 来分析是的 swift 能够和 C/OC 进行交互。
+
+下面通过一个例子看详细了解下 Swift 编译流吧。先创建一个 toy.swift
+```swift
+print("hi!")
+```
+生成程序
+```
+swiftc toy.swift
+./toy
+```
+生成检查 AST
+```
+swiftc -dump-ast toy.swift
+```
+可以还原之前函数名
+```
+swiftc -emit-silgen toy.swift | xcrun swift-demangle
+```
+llvm ir 和汇编的生成
+```
+swiftc -emit-ir toy.swift
+swiftc -emit-assembly toy.swift
+```
+生成可执行的脚本
+```
+xcrun -sdk macosx swiftc toy.swift -o toy
+```
 
 ## 编译后生成的二进制内容 Link Map File
 在 Build Settings 里设置 Write Link Map File 为 Yes 后每次编译都会在指定目录生成这样一个文件。文件内容包含 Object files，Sections，Symbols。下面分别说说这些内容
@@ -1191,20 +1222,20 @@ dyld 是开源的： [GitHub - opensource-apple/dyld](https://github.com/opensou
 * 官网：http://releases.llvm.org/download.html
 * svn
 ```
-先下载 LLVM
+#先下载 LLVM
 svn co http://llvm.org/svn/llvm-project/llvm/trunk llvm
 
-在 LLVM 的 tools 目录下下载 Clang
+#在 LLVM 的 tools 目录下下载 Clang
 cd llvm/tools
 svn co http://llvm.org/svn/llvm-project/cfe/trunk clang
 
-在 LLVM 的 projects 目录下下载 compiler-rt，libcxx，libcxxabi
+#在 LLVM 的 projects 目录下下载 compiler-rt，libcxx，libcxxabi
 cd ../projects
 svn co http://llvm.org/svn/llvm-project/compiler-rt/trunk compiler-rt
 svn co http://llvm.org/svn/llvm-project/libcxx/trunk libcxx
 svn co http://llvm.org/svn/llvm-project/libcxxabi/trunk libcxxabi
 
-在 Clang 的 tools 下安装 extra 工具
+#在 Clang 的 tools 下安装 extra 工具
 cd ../tools/clang/tools
 svn co http://llvm.org/svn/llvm-project/clang-tools-extra/trunk extra
 ```
@@ -1228,7 +1259,7 @@ cd build
 cmake /path/to/llvm/source
 cmake --build .
 
-如果希望是 xcodeproject 方式 build 可以使用 -GXcode
+#如果希望是 xcodeproject 方式 build 可以使用 -GXcode
 mkdir xcodeBuild
 cd xcodeBuild
 cmake cmake -GXcode /path/to/llvm/source
@@ -1238,6 +1269,40 @@ cmake cmake -GXcode /path/to/llvm/source
 
 这里有个使用swift的实现的系列教程
 [Building a Compiler in Swift with LLVM](https://harlanhaskins.com/2017/01/08/building-a-compiler-with-swift-in-llvm-part-1-introduction-and-the-lexer.html)
+
+## 附：Swift 编译
+官网： [GitHub - apple/swift: The Swift Programming Language](https://github.com/apple/swift)
+swift 现在是开源的，如果希望能够为它做贡献可以先了解下官方的介绍说明： [Swift.org - Contributing](https://swift.org/contributing/#contributing-code)
+
+```
+#首先和 LLVM 一样先安装 cmake 和 ninja ，再创建目录
+brew install cmake ninja
+mkdir swiftsource
+cd swiftsource
+
+#clone 下 swift 源码
+git clone https://github.com/apple/swift.git
+
+#checkout 相关编译的依赖，比如 llvm，clang，llbuild，lldb，ninja，cmark 等等，目前差不多有13个
+./swift/utils/update-checkout --clone
+
+#查看文件夹
+du -h -d 1
+
+#build swift，这里的 -x 参数会生成 xcode 的工程文件方便在xcode里阅读。-R 会使用 release 模式，比 debug 快。
+./swift/utils/build-script -x -R
+
+#更新
+./swift/utils/update-checkout
+./swift/utils/build-script -x -R
+
+#切到指定tag和分支
+#tag
+./swift/utils/update-checkout --tag swift-3.0-RELEASE
+#特定分支
+./swift/utils/update-checkout --scheme swift-3.0-branch
+```
+swift 编译是由多个代码仓库组合而成的，各个代码仓库的介绍说明可以查看官方说明： [Swift.org - Source Code](https://swift.org/source-code/)
 
 ## 附：其它编译工具
 ### js写的C++解释器JSCPP
