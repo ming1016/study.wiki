@@ -166,7 +166,7 @@ RAC(self.textField, textColor) = [validEmailSignal map: ^id (id value){
 
 ### UITableViewCell复用时需要取消cell上各个组件的订阅
 ```Objective-c
-- (void)perpareForReuse {
+- (void)prepareForReuse {
     [super prepareForReuse];
     [self.subscription dispose], self.subscription = nil;
 }
