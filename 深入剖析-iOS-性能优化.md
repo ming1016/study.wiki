@@ -898,8 +898,176 @@ for (uint i = 0; i < section->size / sizeof(void *); i++) {
 symbol_loop:;
 ```
 
+# 统计方法调用频次
+在一些应用场景会有一些频繁的方法调用，有些方法的调用实际上是没有必要的，但是首先是需要将那些频繁调用的方法找出来这样才能够更好的定位到潜在的会造成性能浪费的方法使用。这些频繁调用的方法要怎么找呢？
+
+大致的思路是这样，基于上面章节提到的记录方法调用深度的方案，将每个调用方法的路径保存住，调用相同路径的相同方法调用一次加一记录在数据库中，最后做一个视图按照调用次数的排序即可找到调用频繁的那些方法。下图是完成后展示的效果：
+
+![](https://github.com/ming1016/study/blob/master/pic/deeply-ios-performance-optimization07.PNG?raw=true)
+
+接下来看看具体实现方式
+
+## 设计方法调用频次记录的结构
+在先前时间消耗的 model 基础上增加路径，频次等信息
+```objc
+@property (nonatomic, strong) NSString *className;       //类名
+@property (nonatomic, strong) NSString *methodName;      //方法名
+@property (nonatomic, assign) BOOL isClassMethod;        //是否是类方法
+@property (nonatomic, assign) NSTimeInterval timeCost;   //时间消耗
+@property (nonatomic, assign) NSUInteger callDepth;      //Call 层级
+@property (nonatomic, copy) NSString *path;              //路径
+@property (nonatomic, assign) BOOL lastCall;             //是否是最后一个 Call
+@property (nonatomic, assign) NSUInteger frequency;      //访问频次
+@property (nonatomic, strong) NSArray <SMCallTraceTimeCostModel *> *subCosts;
+```
+
+## 拼装方法路径
+在遍历 SMCallTrace 记录的方法 model 和 遍历方法子方法时将路径拼装好，记录到数据库中
+```objc
+for (SMCallTraceTimeCostModel *model in arr) {
+    //记录方法路径
+    model.path = [NSString stringWithFormat:@"[%@ %@]",model.className,model.methodName];
+    [self appendRecord:model to:mStr];
+}
+
++ (void)appendRecord:(SMCallTraceTimeCostModel *)cost to:(NSMutableString *)mStr {
+    [mStr appendFormat:@"%@\n path%@\n",[cost des],cost.path];
+    if (cost.subCosts.count < 1) {
+        cost.lastCall = YES;
+    }
+    //记录到数据库中
+    [[[SMLagDB shareInstance] increaseWithClsCallModel:cost] subscribeNext:^(id x) {}];
+    for (SMCallTraceTimeCostModel *model in cost.subCosts) {
+        //记录方法的子方法的路径
+        model.path = [NSString stringWithFormat:@"%@ - [%@ %@]",cost.path,model.className,model.methodName];
+        [self appendRecord:model to:mStr];
+    }
+}
+```
+
+## 记录方法调用频次数据库
+### 创建数据库
+这里的 lastcall 是记录是否是最后一个方法的调用，展示时只取最后一个方法即可，因为也会有完整路径可以知道父方法和来源方法。
+```objc
+_clsCallDBPath = [PATH_OF_DOCUMENT stringByAppendingPathComponent:@"clsCall.sqlite"];
+if ([[NSFileManager defaultManager] fileExistsAtPath:_clsCallDBPath] == NO) {
+    FMDatabase *db = [FMDatabase databaseWithPath:_clsCallDBPath];
+    if ([db open]) {
+        /*
+         cid: 主id
+         fid: 父id 暂时不用
+         cls: 类名
+         mtd: 方法名
+         path: 完整路径标识
+         timecost: 方法消耗时长
+         calldepth: 层级
+         frequency: 调用次数
+         lastcall: 是否是最后一个 call
+         */
+        NSString *createSql = @"create table clscall (cid INTEGER PRIMARY KEY AUTOINCREMENT  NOT NULL, fid integer, cls text, mtd text, path text, timecost integer, calldepth integer, frequency integer, lastcall integer)";
+        [db executeUpdate:createSql];
+    }
+}
+```
+### 添加记录
+添加记录时需要先检查数据库里是否有相同路径的同一个方法调用，这样可以给 frequency 字段加一已达到记录频次的目的。
+```objc
+FMResultSet *rsl = [db executeQuery:@"select cid,frequency from clscall where path = ?", model.path];
+if ([rsl next]) {
+    //有相同路径就更新路径访问频率
+    int fq = [rsl intForColumn:@"frequency"] + 1;
+    int cid = [rsl intForColumn:@"cid"];
+    [db executeUpdate:@"update clscall set frequency = ? where cid = ?", @(fq), @(cid)];
+} else {
+    //没有就添加一条记录
+    NSNumber *lastCall = @0;
+    if (model.lastCall) {
+        lastCall = @1;
+    }
+    [db executeUpdate:@"insert into clscall (cls, mtd, path, timecost, calldepth, frequency, lastcall) values (?, ?, ?, ?, ?, ?, ?)", model.className, model.methodName, model.path, @(model.timeCost), @(model.callDepth), @1, lastCall];
+}
+[db close];
+[subscriber sendCompleted];
+```
+
+### 检索记录
+检索时注意按照调用频次字段进行排序即可。
+```objc
+FMResultSet *rs = [db executeQuery:@"select * from clscall where lastcall=? order by frequency desc limit ?, 50",@1, @(page * 50)];
+NSUInteger count = 0;
+NSMutableArray *arr = [NSMutableArray array];
+while ([rs next]) {
+    SMCallTraceTimeCostModel *model = [self clsCallModelFromResultSet:rs];
+    [arr addObject:model];
+    count ++;
+}
+if (count > 0) {
+    [subscriber sendNext:arr];
+} else {
+    [subscriber sendError:nil];
+}
+[subscriber sendCompleted];
+[db close];
+```
+
+# 找出 CPU 使用大的线程堆栈
+在前面检测卡顿打印的堆栈里提到使用 thread_info 能够获取到各个线程的 cpu 消耗，但是 cpu 不在主线程即使消耗很大也不一定会造成卡顿导致卡顿检测无法检测出更多 cpu 消耗的情况，所以只能通过轮询监控各线程里的 cpu 使用情况，对于超过标准值比如70%的进行记录来跟踪定位出耗电的那些方法。下图是列出 cpu 过载时的堆栈记录的展示效果：
+
+![](https://github.com/ming1016/study/blob/master/pic/deeply-ios-performance-optimization08.PNG?raw=true)
+
+有了前面的基础，实现起来轻松多了
+```objc
+//轮询检查多个线程 cpu 情况
++ (void)updateCPU {
+    thread_act_array_t threads;
+    mach_msg_type_number_t threadCount = 0;
+    const task_t thisTask = mach_task_self();
+    kern_return_t kr = task_threads(thisTask, &threads, &threadCount);
+    if (kr != KERN_SUCCESS) {
+        return;
+    }
+    for (int i = 0; i < threadCount; i++) {
+        thread_info_data_t threadInfo;
+        thread_basic_info_t threadBaseInfo;
+        mach_msg_type_number_t threadInfoCount = THREAD_INFO_MAX;
+        if (thread_info((thread_act_t)threads[i], THREAD_BASIC_INFO, (thread_info_t)threadInfo, &threadInfoCount) == KERN_SUCCESS) {
+            threadBaseInfo = (thread_basic_info_t)threadInfo;
+            if (!(threadBaseInfo->flags & TH_FLAGS_IDLE)) {
+                integer_t cpuUsage = threadBaseInfo->cpu_usage / 10;
+                if (cpuUsage > 70) {
+                    //cup 消耗大于 70 时打印和记录堆栈
+                    NSString *reStr = smStackOfThread(threads[i]);
+                    //记录数据库中
+                    [[[SMLagDB shareInstance] increaseWithStackString:reStr] subscribeNext:^(id x) {}];
+                    NSLog(@"CPU useage overload thread stack：\n%@",reStr);
+                }
+            }
+        }
+    }
+}
+```
+
 # Demo
-工具已整合到先前做的 [DecoupleDemo](https://github.com/ming1016/DecoupleDemo) 里。使用的话在需要开始检测的地方添加 [[SMLagMonitor shareInstance] beginMonitor]; 即可。需要检测所有方法调用的用法就是在需要检测的地方调用 [SMCallTrace start]; 就可以了，不检测打印出结果的话调用 stop 和 save 就好了。这里还可以设置最大深度和最小耗时检测来过滤不需要看到的信息。
+工具已整合到先前做的 [GCDFetchFeed](https://github.com/ming1016/GCDFetchFeed) 里。
+* 子线程检测主线程卡顿使用的话在需要开始检测的地方添加 [[SMLagMonitor shareInstance] beginMonitor]; 即可。
+* 需要检测所有方法调用的用法就是在需要检测的地方调用 [SMCallTrace start]; 就可以了，不检测打印出结果的话调用 stop 和 save 就好了。这里还可以设置最大深度和最小耗时检测来过滤不需要看到的信息。
+* 方法调用频次使用可以在需要开始统计的地方加上 [SMCallTrace startWithMaxDepth:3]; 记录时使用 [SMCallTrace stopSaveAndClean]; 记录到到数据库中同时清理内存的占用。可以 hook VC 的 viewWillAppear 和 viewWillDisappear，在 appear 时开始记录，在 disappear 时记录到数据库同时清理一次。结果展示的 view controller 是 SMClsCallViewController，push 出来就能够看到列表结果。
+
+# 资料
+## WWDC
+* WWDC 2013 224 Designing Code for Performance
+* WWDC 2013 408 Optimizing Your Code Using LLVM
+* WWDC 2013 712 Energy Best Practices
+* WWDC 2014 710 writing energy efficient code part 1
+* WWDC 2014 710 writing energy efficient code part 2
+* WWDC 2015 230 performance on ios and watchos
+* WWDC 2015 707 achieving allday battery life
+* WWDC 2015 708 debugging energy issues
+* WWDC 2015 718 building responsive and efficient apps with gcd
+* WWDC 2016 406 optimizing app startup time
+* WWDC 2016 719 optimizing io for performance and battery life
+* WWDC 2017 238 writing energy efficient apps
+* WWDC 2017 706 modernizing grand central dispatch usage
 
 # PS:
 最近我这需要招一名实习生来滴滴和我一起攻克一个工程开发效率的项目，绝对会成就感满满的，有兴趣的可以将简历发我 daiming@didichuxing.com 或者在微博上联系我 @戴铭
