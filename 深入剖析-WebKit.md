@@ -28,41 +28,41 @@
 ### 架构
 可以看到浏览器技术的发展到了后期基本都是基于 WebKit 开发的，那么我们就来了解下 WebKit 吧。先看看它的全貌。
 先看看它的大模块：
-![45](/uploads/deeply-analyse-webkit/45.png)
+![45](https://ming1016.github.io/uploads/deeply-analyse-webkit/45.png)
 WebKit 为了能够具有 Chromium 那样的多进程优点而推出了 WebKit2 抽象出一组新的编程接口，下面是 WebKit2 的进程结构模型：
-![46](/uploads/deeply-analyse-webkit/46.png)
+![46](https://ming1016.github.io/uploads/deeply-analyse-webkit/46.png)
 整个 WebKit 架构，如下：
-![49](/uploads/deeply-analyse-webkit/49.png)
+![49](https://ming1016.github.io/uploads/deeply-analyse-webkit/49.png)
 实线部分是共享的，虚线部分会根据不同的平台有不同的实现。
 
 下面是 WebKit 最核心最复杂的排版引擎 WebCore 的结构图：
-![74](/uploads/deeply-analyse-webkit/74.png)
+![74](https://ming1016.github.io/uploads/deeply-analyse-webkit/74.png)
 
 
-![01](/uploads/deeply-analyse-webkit/01.png)
+![01](https://ming1016.github.io/uploads/deeply-analyse-webkit/01.png)
 
 
 解析后会产生 DOM Tree，解析 CSS 会产生 CSS Rule Tree，Javascript 会通过 DOM API 和 CSS Object Model（CSSOM） API 来操作 DOM Tree 和 CSS Rule Tree。
 
 DOM Tree
-![02](/uploads/deeply-analyse-webkit/02.png)
+![02](https://ming1016.github.io/uploads/deeply-analyse-webkit/02.png)
 从网页 URL 到构建完 DOM 树的过程如图
-![47](/uploads/deeply-analyse-webkit/47.png)
+![47](https://ming1016.github.io/uploads/deeply-analyse-webkit/47.png)
 
 
 CSS Rule Tree
-![03](/uploads/deeply-analyse-webkit/03.png)
+![03](https://ming1016.github.io/uploads/deeply-analyse-webkit/03.png)
 
 
 通过上面的两个数构造的 Style Context Tree
-![04](/uploads/deeply-analyse-webkit/04.png)
+![04](https://ming1016.github.io/uploads/deeply-analyse-webkit/04.png)
 
 
 浏览器引擎最后会 通过 DOM Tree 和 CSS Rule Tree 来构造 Rendering Tree。这个过程如下：
-![48](/uploads/deeply-analyse-webkit/48.png)
+![48](https://ming1016.github.io/uploads/deeply-analyse-webkit/48.png)
 
 计算每个 Node 的位置，执行 Layout 过程
-![05](/uploads/deeply-analyse-webkit/05.png)
+![05](https://ming1016.github.io/uploads/deeply-analyse-webkit/05.png)
 
 
 Compute style 是计算 CSS 样式，layout 是定位坐标和大小，各种 position，overflow，z-index 等。这些箭头表示动态修改了 DOM 属性和 CSS 属性会导致 Layout 执行。
@@ -109,7 +109,7 @@ Compute style 是计算 CSS 样式，layout 是定位坐标和大小，各种 po
 
 ### 主要类
 #### 整体
-![06](/uploads/deeply-analyse-webkit/06.png)
+![06](https://ming1016.github.io/uploads/deeply-analyse-webkit/06.png)
 
 * Frame：中心类，通过它找其它类
 * FrameLoader：加载资源用的
@@ -118,7 +118,7 @@ Compute style 是计算 CSS 样式，layout 是定位坐标和大小，各种 po
 * EventHandler：输入事件的处理，比如键盘，鼠标，触屏等
 
 #### WebCore::Frame
-![29](/uploads/deeply-analyse-webkit/29.png)
+![29](https://ming1016.github.io/uploads/deeply-analyse-webkit/29.png)
 * FrameTree：管理父 Frame 和子 Frame 的关系，比如 main frame 里的 iframe。
 * FrameLoader：frame 的加载
 * NavigationScheduler：主要用来管理页面跳转，比如重定向，meta refresh 等。
@@ -132,9 +132,9 @@ Compute style 是计算 CSS 样式，layout 是定位坐标和大小，各种 po
 * EventHandler：处理事件比如鼠标，按键，滚动和 resize 等事件。
 
 ### 渲染引擎
-![43](/uploads/deeply-analyse-webkit/43.png)
+![43](https://ming1016.github.io/uploads/deeply-analyse-webkit/43.png)
 上图可以看到渲染引擎处于浏览器三层结构的最上层。下面是渲染的过程：
-![44](/uploads/deeply-analyse-webkit/44.png)
+![44](https://ming1016.github.io/uploads/deeply-analyse-webkit/44.png)
 
 
 ### Frame 的主要接口
@@ -990,12 +990,12 @@ private:
 * XSL：对 XSLT 语言编写的文件支持
 
 WebKit 里会有不同的类来表示这些资源，它们都会有个共同的基类 CachedResource。如下图所示，其中 HTML 的资源类型是 CachedRawResource 类，类型叫 MainResource 类。
-![50](/uploads/deeply-analyse-webkit/50.png)
+![50](https://ming1016.github.io/uploads/deeply-analyse-webkit/50.png)
 
 ### FrameLoader
 加载的入口，最终会调到异步 load 过程。主要是提供一个下载一个 Frame 的一些接口。任何一个页面都需要至少一个 mainframe，因此 load 一般都是从 load 一个 mainframe 开始。
-![07](/uploads/deeply-analyse-webkit/07.png)
-![39](/uploads/deeply-analyse-webkit/39.png)
+![07](https://ming1016.github.io/uploads/deeply-analyse-webkit/07.png)
+![39](https://ming1016.github.io/uploads/deeply-analyse-webkit/39.png)
 
 
 * MainResourceLoader：加载资源，html 也是资源，还有 css，javascript 和 image 等这些是 SubresourceLoader 来管理的。
@@ -1004,7 +1004,7 @@ WebKit 里会有不同的类来表示这些资源，它们都会有个共同的�
 * DocumentWriter：辅助类，将获取的数据写到 writer 里，会创建 DOM 树的根节点 HTMLDocument 对象，作为一个缓冲区进行 DocumentParser 解析操作，同时该类还包含了文档字符解码类和 HTMLDocumentParser 类。
 
 #### 加载过程
-![08](/uploads/deeply-analyse-webkit/08.png)
+![08](https://ming1016.github.io/uploads/deeply-analyse-webkit/08.png)
 
 
 解析前会创建不同的 Dcoument，DocumentLoader 的 commitData 第一次收到数据时会调 DcumentWriter 的 begin，这个 begin 会调用 DocumentWriter::createDocument 创建一个 Document 对象。
@@ -1014,9 +1014,9 @@ WebKit 里会有不同的类来表示这些资源，它们都会有个共同的�
 整个资源加载过程，这篇文章有详细的介绍：[https://hacks.mozilla.org/2017/09/building-the-dom-faster-speculative-parsing-async-defer-and-preload/](https://hacks.mozilla.org/2017/09/building-the-dom-faster-speculative-parsing-async-defer-and-preload/)
 
 #### 类关系
-![30](/uploads/deeply-analyse-webkit/30.png)
-![77](/uploads/deeply-analyse-webkit/77.png)
-![78](/uploads/deeply-analyse-webkit/78.png)
+![30](https://ming1016.github.io/uploads/deeply-analyse-webkit/30.png)
+![77](https://ming1016.github.io/uploads/deeply-analyse-webkit/77.png)
+![78](https://ming1016.github.io/uploads/deeply-analyse-webkit/78.png)
 
 * Frame 和 FrameLoaderClient：在 Frame 的构造函数中调用 FrameLoader 的构造函数需要传入 Frame 指针和 FrameLoaderClient 指针。一般作为不同平台适配代码，控制 WebKit 的使用逻辑。FrameLoader 会把加载过程的状态，还有结果等信息传递给 FrameLoaderClient，这样的话 FrameLoaderClient 就能够掌控 FrameLoader 的动作。
 * SubFrameLoader：维护子 Frame。
@@ -1297,7 +1297,7 @@ void FrameLoader::continueLoadAfterNavigationPolicy(const ResourceRequest& reque
 WebKit 资源的加载都是由其移植方实现的，网络部分代码都在 WebCore/platform/network 里，里面包含了 HTTP Header，MIME，状态码等信息的处理。
 
 ### ResourceHandle 的相关类
-![31](/uploads/deeply-analyse-webkit/31.png)
+![31](https://ming1016.github.io/uploads/deeply-analyse-webkit/31.png)
 * ResouceHandleClient：跟网络传输过程相关，是网络事件对应的回调。
 * MainResourceLoader：主资源，指的 HTML 页面，会立刻发起，下载失败会向用户报错。没有缓存
 * SubResourceLoader：派生资源，HTML 页面里内嵌的图片和脚本链接等，会通过 ResourceScheduler 这个类来管理资源加载调度。下载失败不向用户报错。有缓存机制，通过 ResourceCach 保存 CSS JS 等资源原始数据以及解码后的图片数据，一方面可以节省流量一方面可以节省解码时间。
@@ -1374,16 +1374,16 @@ public:
 };
 ```
 与 ResourceHandleClient 相关的类如下
-![80](/uploads/deeply-analyse-webkit/80.png)
+![80](https://ming1016.github.io/uploads/deeply-analyse-webkit/80.png)
 
 
 ### 加载流程
-![98](/uploads/deeply-analyse-webkit/98.png)
+![98](https://ming1016.github.io/uploads/deeply-analyse-webkit/98.png)
 
-![32](/uploads/deeply-analyse-webkit/32.png)
+![32](https://ming1016.github.io/uploads/deeply-analyse-webkit/32.png)
 #### MainResourceLoader 的加载顺序
 MainResourceLoader 加载的是 html 文本资源。
-![79](/uploads/deeply-analyse-webkit/79.png)
+![79](https://ming1016.github.io/uploads/deeply-analyse-webkit/79.png)
 
 
 ```c++
@@ -1562,14 +1562,14 @@ void DecodedDataDocumentParser::appendBytes(DocumentWriter& writer, const char* 
 数据接收完毕会回调 MainResourceLoader 的 didFinishLoading。接下来再调用 FrameLoader 的 finishedLoading 和 finishedLoadingDocument，调用 DocumentWriter 的 end。最后调用 Document 的 finishParsing，这样 MainResource 的加载完成。
 
 下面看看解码的流程：
-![85](/uploads/deeply-analyse-webkit/85.png)
+![85](https://ming1016.github.io/uploads/deeply-analyse-webkit/85.png)
 decoder 的类图如下:
-![86](/uploads/deeply-analyse-webkit/86.png)
+![86](https://ming1016.github.io/uploads/deeply-analyse-webkit/86.png)
 
 
 #### SubResourceLoader 的加载顺序
 SubResourceLoader 加载的都是派生资源，加载派生资源的时序图如下：
-![81](/uploads/deeply-analyse-webkit/81.png)
+![81](https://ming1016.github.io/uploads/deeply-analyse-webkit/81.png)
 
 会在创建 HTMLElement 设置 src 属性时会判断 tagName 是否是 img，是的话就会触发 SubResourceLoader。设置属性和判断的代码在 HTMLConstructionSite 这个类里，具体实现代码如下：
 ```c++
@@ -1634,10 +1634,10 @@ void HTMLImageElement::selectImageSource()
 ```
 
 SubResourceLoader 主要是转给 SubResourceLoaderClient 类来完成，如下图：
-![33](/uploads/deeply-analyse-webkit/33.png)
+![33](https://ming1016.github.io/uploads/deeply-analyse-webkit/33.png)
 
 ResourceLoadScheduler 会对 SubResourceLoader 进行调度管理
-![34](/uploads/deeply-analyse-webkit/34.png)
+![34](https://ming1016.github.io/uploads/deeply-analyse-webkit/34.png)
 * Document：会创建拥有一个 CachedResourceLoader 类的对象实例 m_cachedResourceLoader，这个类有访问派生资源的接口，比如 requestImage，requestCSSStyleSheet，requestUserCSSStyleSheet，requestScript，requestFont，requestXSLStyleSheet，requestLinkPrefetch 等。这里 requestImage 有条件判断，这样外部实现接口就可以通过设置不加载图片，达到很多浏览器里提供那种无图模式了。
 * CacheResourceLoader：会创建 CachedResourceRequest 对象发请求。在它的构造函数里会传入一个 CachedResource 对象作为参数。还会通过 m_requests 来记录资源请求数量，这样就可以把加载状态回调出去了。
 * MemoryCache：会维护一个 HashMap ，里面的 value 存储 CachedResource 类缓存的内容。HashMap 定义为 HashMap <String,CachedResource> m_resources;
@@ -1702,7 +1702,7 @@ case Use:
 
 CachedResource 加载
 CachedResource 实现了 RFC2616 [https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html](https://www.w3.org/Protocols/rfc2616/rfc2616-sec13.html) 的 w3c 缓存标准，根据资源类型还派生出不同的子类如图所示：
-![35](/uploads/deeply-analyse-webkit/35.png)
+![35](https://ming1016.github.io/uploads/deeply-analyse-webkit/35.png)
 
 会有一个 CachedResourceClient 的集合 m_clients 来记录所有的 CachedResource，同时 CachedResourceClientWalker 这个接口可以遍历这个集合。 CacheResource 会通过 CachedResourceClient::notifyFinished 接口来在数据都到位后来进行通知。
 
@@ -1876,12 +1876,12 @@ void SubresourceLoader::didReceiveDataOrBuffer(const char* data, int length, Ref
 ```
 
 以 image 为例如图所示：
-![36](/uploads/deeply-analyse-webkit/36.png)
+![36](https://ming1016.github.io/uploads/deeply-analyse-webkit/36.png)
 
 举个例子 image 加载的顺序。DocLoader 是负责子资源的加载，要加载一个图像，首先 DocLoader 要检查 Cache 中是否有对应的 CacheImage 对象，如果有就不用再次下载和解码直接用之。不在会创建一个新的 CacheImage 对象，这个 CacheImage 会要求 Loader 对象创建 SubresourceLoader 来启动网络请求。
 
 CacheImage 的加载过程如下图：
-![82](/uploads/deeply-analyse-webkit/82.png)
+![82](https://ming1016.github.io/uploads/deeply-analyse-webkit/82.png)
 
 
 具体调用方法顺序如下：
@@ -1919,7 +1919,7 @@ CachedResourceLoader::loadDone
 CachedImage::data //创建 Image 对象，进行解码
 ```
 可以用下图概括下：
-![51](/uploads/deeply-analyse-webkit/51.png)
+![51](https://ming1016.github.io/uploads/deeply-analyse-webkit/51.png)
 一般的资源加载都是异步执行，但是碰到 JavaScript 文件加载时会阻碍主线程的渲染，这时 WebKit 会在阻碍时去后面收集其它资源的 URL 发并发请求，这样对加载速度会有一定的优化。
 
 ### 资源的生命周期
@@ -1988,7 +1988,7 @@ void PageCache::addIfCacheable(HistoryItem& item, Page* page)
 
 #### Memory Cache
 使得相同 url 的资源能够快速获得。单例模式，在浏览器打开时创建，关闭时释放。关联类结构图如下：
-![83](/uploads/deeply-analyse-webkit/83.png)
+![83](https://ming1016.github.io/uploads/deeply-analyse-webkit/83.png)
 Memory Cache 有三个比较重要的属性。
 * m_resources：类型是 HashMap，key 是 url，值是 CacheResource。
 * m_allResources：采用的是 LRU 算法，类型是 Vector<LRUList,32> 有 32 个向量，具体实现是在 MemeoryCache 的 lruListFor。回收资源是通过 MemoryCache 里的 prune 来的，会从链表尾开始进行回收直到空间大小达标为止。
@@ -1999,7 +1999,7 @@ Memory Cache 有三个比较重要的属性。
 
 ## HTML 词法解析，字符串解析成 Tag 为单位的 HTML Token
 ### 解析成 HTML Token 的算法
-![17](/uploads/deeply-analyse-webkit/17.png)
+![17](https://ming1016.github.io/uploads/deeply-analyse-webkit/17.png)
 初始状态是 Data state，碰到 < 字符状态变为 Tag open state，下个字符为字母时就创建 Start tag token，状态变成 Tag name state，到 > 字符状态变成 Data state，中间的字符都会被加到 token name 里。
 
 在 Tag open state 状态时如果碰到 / 字符那么就会创建 End tag token，同时状态变成 Tag name state。
@@ -2040,7 +2040,7 @@ private:
 ```
 
 在说 HTMLTokenizer 具体解析实现之前我们先了解下有限状态机。先看看数学模型
-![28](/uploads/deeply-analyse-webkit/28.png)
+![28](https://ming1016.github.io/uploads/deeply-analyse-webkit/28.png)
 
 HTMLTokenizer 里的 processToken 方法具体实现了整个状态机，实现主要是根据 w3c 的 tokenization 标准来实现的：[https://dev.w3.org/html5/spec-preview/tokenization.html](https://dev.w3.org/html5/spec-preview/tokenization.html) 。html 的字符集合就是数学模型里的字母表，状态的非空集合都定义在 HTMLTokenizer.h 的 state 枚举里。state 枚举值 DataState 表示初始状态。processToken 里对不同 state 所做的 case 处理就是状态转移函数。下面是 HTMLTokenizer 里的 state 枚举：
 ```c++
@@ -2131,7 +2131,7 @@ enum State {
 ```
 
 词法解析主要接口是 nextToken 函数，下图展示了 HTMLTokenizer 的主要工作流程：
-![55](/uploads/deeply-analyse-webkit/55.png)
+![55](https://ming1016.github.io/uploads/deeply-analyse-webkit/55.png)
 
 ## HTML 语法解析
 
@@ -2139,7 +2139,7 @@ enum State {
 HTML 的语法规范是由 w3c 组织创建和定义的。语法语句可以使用正式的比如 BNF 来定义，不过对于 html 这种会在创建后允许再插入代码的语言 w3c 使用了 DTD 来定义 HTML，定义的文件可以在这里：[https://www.w3.org/TR/html4/strict.dtd](https://www.w3.org/TR/html4/strict.dtd)
 
 ### 相关类关系图
-![09](/uploads/deeply-analyse-webkit/09.png)
+![09](https://ming1016.github.io/uploads/deeply-analyse-webkit/09.png)
 
 * Document 和 DocumentParser 相互引用
 * HTMLDocumentParser 父类是 ScriptableDocumentParser，DecodedDataDocumentParser（字符解码功能） 最后是 DocumentParser。
@@ -2151,7 +2151,7 @@ HTML 的语法规范是由 w3c 组织创建和定义的。语法语句可以使�
 * HTMLPreloadScanner：专门用来查找类似 src，link 这样的属性，获取外部资源，通过 CachedResourceLoader 这个类进行加载。
 
 ### 解析过程
-![10](/uploads/deeply-analyse-webkit/10.png)
+![10](https://ming1016.github.io/uploads/deeply-analyse-webkit/10.png)
 
 * DocumentWriter 调用 DocumentParser::appendBytes 将结果存入 HTMLInputStream 中。
 
@@ -2193,15 +2193,15 @@ HTMLPreloadScanner 调用 CachedResourceLoader 来加载的。
 
 ## 构建 DOM Tree
 构建 DOM Tree 需要经过的四个阶段，分别是解码，分词，解析（创建与 Tag 相对应的 Node），创建树（有 DOM Tree，Render Tree，RenderLayer Tree）
-![84](/uploads/deeply-analyse-webkit/84.png)
+![84](https://ming1016.github.io/uploads/deeply-analyse-webkit/84.png)
 相关类流程图：
-![87](/uploads/deeply-analyse-webkit/87.png)
+![87](https://ming1016.github.io/uploads/deeply-analyse-webkit/87.png)
 
 前三个阶段前面已经介绍，下面主要介绍下创建 DOM 树
 
 ### DOM 标准规范
 Document Object Model 简称 DOM，全称文档对象模型，可以是 HTML，XML 和 XHTML，DOM 是以面向对象的方式来描述文档的，这样可以通过 JavaScript 或其它面向对象的语言进行访问，创建，删除和修改 DOM 结构。DOM 的接口与平台和语言无关。W3C 定义了一系列的 DOM 接口，目前已经有了四个 level 标准，每个标准都是基于上个标准基础上进行的迭代，如下图是 DOM 规范的演进过程：
-![52](/uploads/deeply-analyse-webkit/52.png)
+![52](https://ming1016.github.io/uploads/deeply-analyse-webkit/52.png)
 下面对各个 level 进行说明
 DOM level 1
 * Core：底层接口，接口支持 XML 等任何结构化文档。
@@ -2400,7 +2400,7 @@ interface Document : Node {
 ### DOM Tree Token 的构造算法
 这个算法被描述为一个 state machine，state 为插入模式（insertion modes）。完整算法可以参看 w3c 的定义：[https://www.w3.org/TR/html5/syntax.html#html-parser](https://www.w3.org/TR/html5/syntax.html#html-parser)
 
-![19](/uploads/deeply-analyse-webkit/19.png)
+![19](https://ming1016.github.io/uploads/deeply-analyse-webkit/19.png)
 当 parser 创建后也会创建一个 Document 对象。在 tree construction 的阶段，Document 会做为 root 的 element 添加进来。tree constructor 会处理每个 tokenizer 生成的 node。每个 token 会对应一个 DOM element。每个 element 不光会被添加到 DOM tree，还会添加到 stack of open elements里。这个 stack 用于检查嵌套错误和未关闭的 tag。
 
 具体过程是，在 tree construction 阶段的输入是来自 tokenization 的 tokens 排序的阶段。最开始的状态是 initial mode。接收 html token 会变成 before html mode，并且在那个模式里重新处理 token。这会创建一个 HTMLHtmlElement 元素添加到 Document 对象的 root 上。
@@ -2412,9 +2412,9 @@ interface Document : Node {
 
 ### 关键类
 构建 DOM 的几个关键的类
-![53](/uploads/deeply-analyse-webkit/53.png)
+![53](https://ming1016.github.io/uploads/deeply-analyse-webkit/53.png)
 
-![11](/uploads/deeply-analyse-webkit/11.png)
+![11](https://ming1016.github.io/uploads/deeply-analyse-webkit/11.png)
 
 * HTMLDocumentParser：管理类，解析 html 文本使用词法分析器成 HTMLTokenizer 类，最后输出到 HTMLTreeBuilder。
 * HTMLTreeBuilder：负责 DOM 树的建立，对 tokens 分类处理，创建一个个节点对象，使用 HTMLConstructionSite 类将这些创建好的节点构建为 DOM 树。
@@ -2422,7 +2422,7 @@ interface Document : Node {
 * HTMLElementFactory：一个工厂类对不同类型的标签创建不同的 html 元素，同时建立父子兄弟关系。
 
 构建 DOM 树的过程如下图：
-![54](/uploads/deeply-analyse-webkit/54.png)
+![54](https://ming1016.github.io/uploads/deeply-analyse-webkit/54.png)
 
 
 举个例子：
@@ -2437,7 +2437,7 @@ interface Document : Node {
 </html>
 ```
 转成 DOM Tree 如下：
-![69](/uploads/deeply-analyse-webkit/69.png)
+![69](https://ming1016.github.io/uploads/deeply-analyse-webkit/69.png)
 
 
 ### 加载
@@ -2469,22 +2469,22 @@ DOM Tree 已经被 W3 标准化了 [Document Object Model (DOM) Technical Report
 
 #### Node 节点
 Node 是 DOM 模型的基础类，根据标签的不同可以分成多个类，详细的定义可以看 NodeType，最主要的是 Document，Element 和 Text 三类。下图列出了 Node 节点相关继承关系图：
-![56](/uploads/deeply-analyse-webkit/56.png)
+![56](https://ming1016.github.io/uploads/deeply-analyse-webkit/56.png)
 
 在构建树时是由 Insertion Mode 来控制，这个规则是完全按照 w3c 指定，可以参看：[http://www.whatwg.org/specs/web-apps/current-work/multipage/parsing.html#the-insertion-mode](http://www.whatwg.org/specs/web-apps/current-work/multipage/parsing.html#the-insertion-mode) 。构建树级别时是根据堆栈来的，碰到 StartTag 的 token 就会在 m_opnElements 里压栈，碰到 EndTag 的 token 就会出栈。 w3c 对于 Element 的堆栈也有规范：[https://html.spec.whatwg.org/multipage/parsing.html#the-stack-of-open-elements](https://html.spec.whatwg.org/multipage/parsing.html#the-stack-of-open-elements) 。通过 ContainerNode::parserAddChild 接口添加 Node 到 DOM Tree 中。
 
 需要注意的是有些标签属于 Format 标签不参与嵌套关系属于平级，是不会被加入到 m_openElements 里。这些标签的定义可以参看：[https://html.spec.whatwg.org/multipage/parsing.html#list-of-active-formatting-elements](https://html.spec.whatwg.org/multipage/parsing.html#list-of-active-formatting-elements)
 
-![37](/uploads/deeply-analyse-webkit/37.png)
+![37](https://ming1016.github.io/uploads/deeply-analyse-webkit/37.png)
 
 
 
 DOM Node 的数据结构
-![12](/uploads/deeply-analyse-webkit/12.png)
+![12](https://ming1016.github.io/uploads/deeply-analyse-webkit/12.png)
 
 #### HTMLElement
 由 HTMLElementFactory 类的 createHTMLElement 来创建，然后通过 Hash map 来记录，key 为 tag name，value 为对应的 element。不同 tag 有不同的 HTMLElement 派生类，类继承图如下：
-![75](/uploads/deeply-analyse-webkit/75.png)
+![75](https://ming1016.github.io/uploads/deeply-analyse-webkit/75.png)
 
 
 #### 构建 DOM Tree
@@ -2636,15 +2636,15 @@ if (t->tagName == htmlTag || t->tagName == bodyTag )
 ### CSS 语法简介
 所有的 CSS 都是由 CSSStyleSheet 集合组成，CSSStyleSheet 是有多个 CSSRule 组成，每个 CSSRule 由 CSSStyleSelector 选择器和 CSSStyleDeclaration 声明组成。CSSStyleDeclaration 是 CSS 属性的键值集合。
 #### CSS declarations
-![40](/uploads/deeply-analyse-webkit/40.png)
+![40](https://ming1016.github.io/uploads/deeply-analyse-webkit/40.png)
 在这里可以找到 CSS  的不同的属性。
 
 #### CSS declaration blocks
 使用大括号包起来。
-![41](/uploads/deeply-analyse-webkit/41.png)
+![41](https://ming1016.github.io/uploads/deeply-analyse-webkit/41.png)
 #### CSS selectors and rules
 在 CSS declarations block 前加上 selector 来匹配页面上的元素。selector 和 declarations block 在一起被称作 ruleset，简称 rule。
-![42](/uploads/deeply-analyse-webkit/42.png)
+![42](https://ming1016.github.io/uploads/deeply-analyse-webkit/42.png)
 
 selector 可以分为以下类别
 * Simple selectors：简单选择器，通过 class 或 id 类匹配一个或多个元素。
@@ -2765,22 +2765,22 @@ pseudo
   ;
 ```
 WebKit 会使用 Flex 和 Bison 来解析这个 BNF 文件。CSS 文件会被解析成 StyleSheet object，每个 object 包含 CSS rules object，这些 object 包含 selector 和 declaration 还要其它对应于 CSS 语法的 object。接下来进行会进行 CSSRule 的匹配过程，去找能够和 CSSRule Selector 部分匹配的 HTML 元素。
-![68](/uploads/deeply-analyse-webkit/68.png)
+![68](https://ming1016.github.io/uploads/deeply-analyse-webkit/68.png)
 
 
 ### CSS 主要类与关系
-![57](/uploads/deeply-analyse-webkit/57.png)
+![57](https://ming1016.github.io/uploads/deeply-analyse-webkit/57.png)
 上图看出 Document 里包含了一个 DocumentStyleSheetCollection 类和一个 StyleSheetResolver 类，DocumentStyleSheetCollection 包含了所有的 StyleSheet，StyleSheet 里包含了 CSS 的 href，类型，内容等信息，这些内容就是 StyleSheetContents，包含了 StyleRuleBase。
 
 StyleSheetResolver 负责组织用来为 DOM 里的元素匹配的规则，里面包含了一个 DocumentRuleSets 的类，这个类是用来表示多个 RuleSet 的。
 
 CSS 文档结构的类图如下：
-![90](/uploads/deeply-analyse-webkit/90.png)
+![90](https://ming1016.github.io/uploads/deeply-analyse-webkit/90.png)
 
 
 #### StyleRuleBase 类的继承关系
 RuleSet 有很多类型，下图是 StyleRuleBase 相关继承关系
-![58](/uploads/deeply-analyse-webkit/58.png)
+![58](https://ming1016.github.io/uploads/deeply-analyse-webkit/58.png)
 我们来看看这些子类类型都是对应 CSS 里的什么
 * StyleRule：常用的都是这个类型
 * StyleRuleImport：对应的是 @import
@@ -2791,16 +2791,16 @@ RuleSet 有很多类型，下图是 StyleRuleBase 相关继承关系
 * StyleRuleRegion：分区域排版
 
 #### StyleRule 类的结构
-![59](/uploads/deeply-analyse-webkit/59.png)
+![59](https://ming1016.github.io/uploads/deeply-analyse-webkit/59.png)
 
 
 ### 解析 CSS
 WebKit 解析的入口函数是 CSSParser::parseSheet。解析过程如下图：
-![91](/uploads/deeply-analyse-webkit/91.png)
+![91](https://ming1016.github.io/uploads/deeply-analyse-webkit/91.png)
 
 
 字符串转 tokens
-![13](/uploads/deeply-analyse-webkit/13.png)
+![13](https://ming1016.github.io/uploads/deeply-analyse-webkit/13.png)
 
 
 将 tokens 转成 styleRule。每个 styleRule 包含 selectors 和 properties。
@@ -2945,9 +2945,9 @@ switch (relation) {
 CSS 解析完，节点会调用 CSSStyleSelector 的 styleForElement 来给节点创建 RenderStyle 实例。RenderObject 需要 RenderStyle 的排版信息。
 
 CSSStyleSelector 会从 CSSRuleList 里将匹配的样式属性取出进行规则匹配，相关类图如下：
-![92](/uploads/deeply-analyse-webkit/92.png)
+![92](https://ming1016.github.io/uploads/deeply-analyse-webkit/92.png)
 匹配的流程图如下：
-![93](/uploads/deeply-analyse-webkit/93.png)
+![93](https://ming1016.github.io/uploads/deeply-analyse-webkit/93.png)
 
 
 ### 设置 style
@@ -3040,10 +3040,10 @@ applyMatchedProperties<HighPropertyPriority, CheckNeedsApplyPass>(
 ```
 
 最后的 style 是什么样的，style 会生成一个 ComputedStyle 对象。对象结构如下：
-![14](/uploads/deeply-analyse-webkit/14.png)
+![14](https://ming1016.github.io/uploads/deeply-analyse-webkit/14.png)
 
 
-![15](/uploads/deeply-analyse-webkit/15.png)
+![15](https://ming1016.github.io/uploads/deeply-analyse-webkit/15.png)
 
 ### CSS Object Model (CSSOM)
 CSS 对象模型 CSSOM 提供了便于 JavaScript 操作 CSS 的接口 CSSStyleSheet。通过这个接口我们可以很容易获取 CSS 的 href，cssRule 这样的信息。
@@ -3090,30 +3090,30 @@ void scrollBy(unrestricted double x, unrestricted double y);
 当 DOM tree 构建过程中，在 HTMLConstruction 的 attachToCurrent 方法里会通过 createRendererIfNeeded 方法构建的另外一个 tree，叫 Render tree。构成这个 tree 的元素都是 RenderObject。RenderObject 会记录各个 node 的 render 信息，比如 RenderStyle，Node 和 RenderLayer 等。当 WebKit 创建 DOM Tree 的同时也会创建 RenderObject 对象，DOM Tree 动态加入一个新节点时也会创建相应的 RenderObject 对象。
 
 整个 tree 的创建过程都是由 NodeRenderingContext 类来完成。下图是如何创建 RenderObject 对象和构建 RenderObject Tree 的。
-![64](/uploads/deeply-analyse-webkit/64.png)
+![64](https://ming1016.github.io/uploads/deeply-analyse-webkit/64.png)
 上图所示，WebKit 会先检查 DOM 节点是否需要新的  RenderObject 对象，需要的话会创建或者获取一个 NodeRenderingContext 对象来创建 RenderObject 对象。NodeRenderingContext 的作用是分析设置 RenderObject 对象父结点，兄弟节点等信息然后完成插入 RenderObject 树。
 
 ### RenderObject
 RenderObject 需要知道 CSS 相关属性，会引用在 CSS 解析过程中生成的 CSSStyleSelector 提供的 RenderStyle。RenderObject 的创建过程如下：
-![88](/uploads/deeply-analyse-webkit/88.png)
+![88](https://ming1016.github.io/uploads/deeply-analyse-webkit/88.png)
 
 RenderObject 被创建时创建时相关的类如下图所示：
-![62](/uploads/deeply-analyse-webkit/62.png)
+![62](https://ming1016.github.io/uploads/deeply-analyse-webkit/62.png)
 Element 对象会递归调用 attach 函数，会检查是否需要创建一个新的 RenderObject。需要创建的话会使用 NodeRenderingContext 类来创建不同 DOM 节点类型的 RenderObject。attach 的具体过程是在当前的 Render 节点的父节点会将当前的 Render 节点插入到合适位置，父节点再设置当前节点的兄弟节点。attach 过程见下图：
-![89](/uploads/deeply-analyse-webkit/89.png)
+![89](https://ming1016.github.io/uploads/deeply-analyse-webkit/89.png)
 
 
 RenderObject 树和 DOM 树一样也有很多类型，下面是 RenderObject 基类和子类示意图：
-![63](/uploads/deeply-analyse-webkit/63.png)
+![63](https://ming1016.github.io/uploads/deeply-analyse-webkit/63.png)
 
 RenderObject 核心对象关系图如下：
-![94](/uploads/deeply-analyse-webkit/94.png)
+![94](https://ming1016.github.io/uploads/deeply-analyse-webkit/94.png)
 
 
 RenderBox 类是 Box 模型的类，包含了外边距，内边距，边框等信息。
 
 RenderObject 的继承关系图如下：
-![76](/uploads/deeply-analyse-webkit/76.png)
+![76](https://ming1016.github.io/uploads/deeply-analyse-webkit/76.png)
 
 
 RenderObject 的一些主要虚函数
@@ -3175,19 +3175,19 @@ RenderBlock 是 RenderBox 的子类，封装 CSS 里 Block 的元素，里面有
 RenderView 继承自 RenderBlock，Render Tree 的根节点，是 Tree 布局和渲染的入口。
 
 RenderInlineBox 是 RenderBoxModelObject 的子类，会封装 CSS 里的 Inline 元素。里面的方法主要处理 Inline 的自动换多行情况。对多行的处理 RenderInlineBox 会有个 RenderInlineBoxList 类的 m_lineBoxes 持有有多个 InlineBox 的行元素。RenderBox 和 InlineBox 的关系类图如下：
-![95](/uploads/deeply-analyse-webkit/95.png)
+![95](https://ming1016.github.io/uploads/deeply-analyse-webkit/95.png)
 RenderStyle 会保存 CSS 解析结果，这些 CSS 属性会保存在 InheritedFlags 和 NonInheritedFlags 里，InheritedFlags 保存的都是文本方向和文本对齐等属性，NonInheritedFlags 里保存了浮动，定位，overflow 等属性，还有大量的访问和设置 CSS 属性的方法。
 
 RenderText 继承 RenderObject，提供处理文字相关功能。相关的类图如下：
-![96](/uploads/deeply-analyse-webkit/96.png)
+![96](https://ming1016.github.io/uploads/deeply-analyse-webkit/96.png)
 
 
 ### StyleResolver
 RenderStyle 来自 CSS，保存了 Render Tree 绘制需要的所有内容，StyleResolver 就是负责将 CSS 转成 RenderStyle。StyleResolver 类根据元素的信息，例如标签名和类别等，保存到新建的 RenderStyle 对象中，它们最后被 RenderObject 类所管理和使用。
-![61](/uploads/deeply-analyse-webkit/61.png)
+![61](https://ming1016.github.io/uploads/deeply-analyse-webkit/61.png)
 
 规则的匹配是由 ElementRuleCollector 类计算获得，根据元素属性信息，从 DocumentRuleSets 类里获得规则集合按照 ID，Class，Tag 等信息获得元素的样式，具体的过程如下：
-![60](/uploads/deeply-analyse-webkit/60.png)
+![60](https://ming1016.github.io/uploads/deeply-analyse-webkit/60.png)
 创建 RenderObject 类时 StyleResolver 会收集样式信息给 RenderStyle 对象，这样 RenderStyle 对象包含了完整的样式信息。
 
 ```c++
@@ -3286,8 +3286,8 @@ void StyledElement::rebuildPresentationAttributeStyle()
 其实并不是一一对应的，比如说 head 标签或者 display 属性为 none 的就不会在 Render tree 中。
 
 有些 render object 有对应的 DOM node，但是不在 tree 的相同位置，比如 floats 和 absolutely position 的元素，他们会放在 tree 的其它地方，会映根据设置的 frame 直接射到对应的位置。如下图，虚线表示他们能够对应的：
-![65](/uploads/deeply-analyse-webkit/65.png)
-![73](/uploads/deeply-analyse-webkit/73.png)
+![65](https://ming1016.github.io/uploads/deeply-analyse-webkit/65.png)
+![73](https://ming1016.github.io/uploads/deeply-analyse-webkit/73.png)
 
 上图可以看到一般的 Element 比如 HTMLBodyElement 和 HTMLDivElement 对应的都是 RenderBlock。
 
@@ -3305,9 +3305,9 @@ RenderLayer Tree 是基于 RenderObject Tree 建立的，它们是多个 RenderO
 * Video 节点对应的 RenderObject 节点。
 
 RenderObject Tree 和 RenderLayer Tree 的关系如下图：
-![66](/uploads/deeply-analyse-webkit/66.png)
+![66](https://ming1016.github.io/uploads/deeply-analyse-webkit/66.png)
 接下来看看 RenderObject Tree 和 RenderLayer Tree 的布局信息如下图所示：
-![67](/uploads/deeply-analyse-webkit/67.png)
+![67](https://ming1016.github.io/uploads/deeply-analyse-webkit/67.png)
 
 ### style 计算
 构建 render tree 需要计算每个 render object 的视觉特性。是通过计算每个 element 的 style 属性来做到的。
@@ -3336,7 +3336,7 @@ WebKit 的 nodes 是 style objects（RenderStyle），这些 objects 可以被 n
 
 #### Rule tree
 WebKit 会把 style objects 和 DOM 的 node 相关联。通过正确的顺序将所有逻辑规则值转成计算值，比如百分比会被转换成绝对单位，rule tree 可以使节点之间共享这些值，避免多次计算，同时节省内存。所有匹配的规则都会存在一个 tree 里。tree 的最下面的 node 有着最高的优先级。Rule tree 是当 node style 需要的时候才会去根据规则计算的。
-![70](/uploads/deeply-analyse-webkit/70.png)
+![70](https://ming1016.github.io/uploads/deeply-analyse-webkit/70.png)
 
 
 通过上图看看设置 rule tree 的好处吧，如果我们要找到 B - E - I 的规则我们能够省掉很多工作，因为我们已经计算了 A - B - E - I。
@@ -3380,11 +3380,11 @@ div span {margin-bottom:4px}
 #div2 {color:green}
 ```
 这里有两个 structs 需要填充， color struct 和 margin struct。color struct 只包含一个值， margin struct 有四个。下面是 rule tree
-![71](/uploads/deeply-analyse-webkit/71.png)
+![71](https://ming1016.github.io/uploads/deeply-analyse-webkit/71.png)
 
 
 context tree：
-![72](/uploads/deeply-analyse-webkit/72.png)
+![72](https://ming1016.github.io/uploads/deeply-analyse-webkit/72.png)
 
 
 假设到第二个 div 标签时，我们会创建一个 style context 给这个 node 并且填充 style struct。我们找到 1，2和6这个 rule 是满足的，而且在 rule tree 里已经存在了一个这样的路径，我们只需要把 F 添加到这个 node 里。这样形成一个 context tree 来保存这些对应关系。
@@ -4238,7 +4238,7 @@ RenderBlock {HTML} at (0, 0) size 640x480
 
 
 ### Box Model 数据结构
-![16](/uploads/deeply-analyse-webkit/16.png)
+![16](https://ming1016.github.io/uploads/deeply-analyse-webkit/16.png)
 所有的 elements 都有 display 属性用来确定显示类型。属性值有
 * block：生成一个 block box
 * inline：生成一个或多个 inline boxes
@@ -4288,35 +4288,35 @@ floatLogicalLeft = std::max(
 
 #### Box 类型
 Block box：在浏览器的 window 里有自己的矩形
-![20](/uploads/deeply-analyse-webkit/20.png)
+![20](https://ming1016.github.io/uploads/deeply-analyse-webkit/20.png)
 
 Inline box：没有自己的 block，但是会在一个 block 里
-![21](/uploads/deeply-analyse-webkit/21.png)
+![21](https://ming1016.github.io/uploads/deeply-analyse-webkit/21.png)
 
 Block 是按照垂直排列，Inline 是按照水平来排列
-![22](/uploads/deeply-analyse-webkit/22.png)
+![22](https://ming1016.github.io/uploads/deeply-analyse-webkit/22.png)
 
 Inline boxes 会被包含在 line boxes 里，lines 的高度至少和最高的 box 一样，甚至更高，当 boxes 用的是 baseline，这意味着多个元素底部对齐。如果容器宽度不够，inline 会变成多 lines。
-![23](/uploads/deeply-analyse-webkit/23.png)
+![23](https://ming1016.github.io/uploads/deeply-analyse-webkit/23.png)
 
 下面举个例子看看 Inline  类型的例子，比如有如下的 html：
 ```html
 <p>First line.<br>Second one.</p>
 ```
 这段 html 的 Render Tree 如下：
-![97](/uploads/deeply-analyse-webkit/97.png)
+![97](https://ming1016.github.io/uploads/deeply-analyse-webkit/97.png)
 
 
 #### Position 类型
 
 Relative：相对定位，先按照正常的定位然后根据设置的值再移动。
-![24](/uploads/deeply-analyse-webkit/24.png)
+![24](https://ming1016.github.io/uploads/deeply-analyse-webkit/24.png)
 
 Float：会被移动到左边或右边侧
-![25](/uploads/deeply-analyse-webkit/25.png)
+![25](https://ming1016.github.io/uploads/deeply-analyse-webkit/25.png)
 
 Absolute 和 fixed：不会参与 normal flow，只按照精确定位，尺寸值相对于容器，对于 fixed 来说，是相对于 view port 的。fixed box 不会随着 document 的滚动而移动。
-![26](/uploads/deeply-analyse-webkit/26.png)
+![26](https://ming1016.github.io/uploads/deeply-analyse-webkit/26.png)
 
 #### 分层
 分层可以通过指定 CSS 的 z-index 属性。它表示了 box 的第三个维度，位置按照 z 轴来。这些 box 会被分成 stacks，叫做 stacking contexts，每个栈顶的 box 更靠近用户。stack 根据 z-index 的属性排序。
@@ -4335,7 +4335,7 @@ Absolute 和 fixed：不会参与 normal flow，只按照精确定位，尺寸�
 </p>
 ```
 效果如下：
-![27](/uploads/deeply-analyse-webkit/27.png)
+![27](https://ming1016.github.io/uploads/deeply-analyse-webkit/27.png)
 
 可以看到层级是按照 z-index 来排的。
 
