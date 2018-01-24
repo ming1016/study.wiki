@@ -121,7 +121,7 @@ let stateArray: Array<String> = ["工作","吃饭","玩游戏","睡觉"]
 最后 Collection 概念是因为 Sequence 无法确定集合里的位置而在 Sequence 的基础上实现了 Indexable 协议。有了 Collection 就可以确定元素的位置，包括开始位置和结束位置，这样就能够确定哪些元素是已经访问过的，从而避免多次访问同一个元素。还能够通过一个给定的位置直接找到那个位置的元素。
 
 以上描述如下图：
-[https://ming1016.github.io/uploads/why-swift/01.png]
+![](https://ming1016.github.io/uploads/why-swift/01.png)
 
 ## 迭代器
 Swift 里有个简单的 AnyIterator<Element> 结构体
