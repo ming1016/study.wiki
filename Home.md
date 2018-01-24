@@ -1,5 +1,4 @@
 # iOS开发
-* [[swift]]
 
 ## cocoa
 ### 基础
