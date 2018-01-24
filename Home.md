@@ -23,6 +23,9 @@
 * [[用 Swift 编写的工程代码静态分析命令行工具 smck]]
 * [[深入剖析 iOS 性能优化]]
 
+### Swift
+* [[Why Swift? Generics(泛型), Collection(集合类型), POP(协议式编程), Memory Management(内存管理)]]
+
 ### 文字
 * [[iOS字符串]] 如何使用正则表达式解析，NSScanner扫描，设置和使用CoreParse解析器来解析处理自定义符号等内容
 * [[TextKit]] 功能和结构
