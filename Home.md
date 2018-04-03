@@ -24,6 +24,7 @@
 
 ### Swift
 * [[Why Swift? Generics(泛型), Collection(集合类型), POP(协议式编程), Memory Management(内存管理)]]
+* [[Swift 项目中涉及到 JSONDecoder，网络请求，泛型协议式编程的一些记录和想法]]
 
 ### 文字
 * [[iOS字符串]] 如何使用正则表达式解析，NSScanner扫描，设置和使用CoreParse解析器来解析处理自定义符号等内容
