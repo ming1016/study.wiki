@@ -7,9 +7,9 @@
 
 进入那三个问题之前我们先看看两个框架的整体结构图，对它们有个大概的印象。
 ## SnapKit 源码结构图
-![01](https://ming1016.github.io/uploads/read-snapkit-and-masonry-source-code01.jpg)
+![01](https://ming1016.github.io/uploads/read-snapkit-and-masonry-source-code/01.jpg)
 ## Masonry 源码结构图
-![02](https://ming1016.github.io/uploads/read-snapkit-and-masonry-source-code02.jpg)
+![02](https://ming1016.github.io/uploads/read-snapkit-and-masonry-source-code/02.jpg)
 
 
 接下来我们来详细看看两个框架的内部，首先来看看刚才那三个问题中的第一个问题。
@@ -226,7 +226,7 @@ if (self.removeExisting) {
 # 如何设置约束？
 ## SnapKit
 先看看这张图，里面是我们使用框架时用的最多的设置 make 的过程，图里将每个操作对应的不同 ConstraintMaker 做了说明。
-![03](https://ming1016.github.io/uploads/read-snapkit-and-masonry-source-code03.jpg)
+![03](https://ming1016.github.io/uploads/read-snapkit-and-masonry-source-code/03.jpg)
 下面来对这几种 ConstraintMaker 来详细说下。
 ### ConstraintMaker
 这个是设置的入口，makeConstraints 函数一个闭包参数可以提供外部去设置ConstraintMaker 自己的 left，right，top 等属性来描述约束。这些属性的 getter 方法会返回 ConstraintMakerExtendable 实例。
