@@ -104,7 +104,7 @@ int main(int argc, const char * argv[])
 @end
 
 //启动一个新的线程，创建一个线程对象
-SMutableSet *threads = [NSMutableSet set];
+NSMutableSet *threads = [NSMutableSet set];
 NSUInteger numberCount = self.numbers.count;
 NSUInteger threadCount = 4;
 for (NSUInteger i = 0; i < threadCount; i++) {
