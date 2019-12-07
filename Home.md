@@ -3,7 +3,7 @@
 ## cocoa
 ### 基础
 * [[WWDC Session]]
-* [[iOS基础集合类]] NSArray和NSDictionary的性能，排序，枚举 
+* [[iOS基础集合类]] NSArray和NSDictionary的性能，排序，枚举
 * [[iOS并发编程]] 包含GCD，Operation Queues，Run Loops，如何在后台绘制UI，后台I/O处理，最佳安全实践避免互斥锁死锁优先级反转等，以及如何使用GCD监视进程文件文件夹，并发测试的方案等。GDC队列，使用Barrier避免写死锁，dispatch_sync解决读死锁。两种GCD中Dispatch_groups发送通知的方法以及dispatch_block_cancel的使用示例。
 * [[细说GCD（Grand Central Dispatch）如何用]]
 * [[CFRunLoop]] 从CF层面了解由于CFRunLoopMode机制iOS程序ScrollView的滑动为何如此平滑的原因。还有介绍AFNetworking如何单独发起一个global thread内置runloop达到不占用主线程又不耗CPU资源的
@@ -21,6 +21,8 @@
 * [[感叹在开发中冥思苦想后灵光一现的那些思路]]
 * [[用 Swift 编写的工程代码静态分析命令行工具 smck]]
 * [[深入剖析 iOS 性能优化]]
+* [[iOS 开发舆图]]
+* [[如何对 iOS 启动阶段耗时进行分析]]
 
 ### Swift
 * [[Why Swift? Generics(泛型), Collection(集合类型), POP(协议式编程), Memory Management(内存管理)]]
