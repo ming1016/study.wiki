@@ -387,7 +387,7 @@ spaceNeeded -= cost;
 ```objc
 [locationManager startUpdatingLocation]
 ```
-这个方法会时设备一直处于活跃状态。
+这个方法会使设备一直处于活跃状态。
 
 延时有效定位
 ```objc
