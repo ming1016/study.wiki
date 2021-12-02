@@ -33,6 +33,7 @@
 * [[读 SnapKit 和 Masonry 自动布局框架源码]]
 * [[用 Swift 编写的工程代码静态分析命令行工具 smck]]
 * [[A站-的-Swift-实践]]
+* [[戴铭的-Swift-小册子]]
 
 ### 文字
 * [[iOS字符串]] 如何使用正则表达式解析，NSScanner扫描，设置和使用CoreParse解析器来解析处理自定义符号等内容
