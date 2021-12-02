@@ -25,7 +25,7 @@
 * [[Apple 操作系统可执行文件 Mach O]]
 * [[我为什么写了《跟戴铭学iOS编程》这本书]]
 * [[App 启动提速实践和一些想法]]
-* [[深入剖析 JavaScript 编译器 解释器引擎 QuickJS 多了解些 JavaScript 语言]]
+* [[深入剖析-JavaScript-编译器-解释器引擎-QuickJS---多了解些-JavaScript-语言]]
 
 ### Swift
 * [[Why Swift? Generics(泛型), Collection(集合类型), POP(协议式编程), Memory Management(内存管理)]]
