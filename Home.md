@@ -44,7 +44,6 @@
 ### UIKit
 * [[UIView]] 自定义交互
 * [[UICollectionView]] 如何自定义布局
-* [[Auto Layout]]
 * [[Masonry]] AutoLayout框架Masonry使用心得
 * [[深入剖析Auto Layout，分析iOS各版本新增特性]]
 * [[制作一个类似苹果VFL(Visual Format Language)的格式化语言来描述类似UIStackView那种布局思路，并解析生成页面]]
