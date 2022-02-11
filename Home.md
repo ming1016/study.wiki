@@ -34,7 +34,7 @@
 * [[读 SnapKit 和 Masonry 自动布局框架源码]]
 * [[用 Swift 编写的工程代码静态分析命令行工具 smck]]
 * [[A站-的-Swift-实践]]
-* [[戴铭的-Swift-小册子]]
+* [[戴铭的-Swift-小册子-4.0]]
 * [[如何用 SwiftUI Combine Swift Concurrency Aysnc Await Actor 欢畅开发]]
 
 ### 文字
